@@ -1,0 +1,15 @@
+name = "NEXUS AI Super Admin"
+client_id = "YOUR_SHOPIFY_PARTNER_CLIENT_ID"
+application_url = "https://your-tunnel-or-server-url.com"
+embedded = true
+
+[access_scopes]
+scopes = "read_products,write_products,read_orders,read_inventory,write_inventory"
+
+[auth]
+redirect_urls = [
+  "https://your-tunnel-or-server-url.com/auth/callback"
+]
+
+[webhooks]
+api_version = "2025-01"
