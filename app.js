@@ -131,7 +131,7 @@ function renderManufacturing(){
   document.getElementById("assembly-line").innerHTML=ASSEMBLY_STAGES.map((stage,i)=>`<div class="assembly-stage ${stage===m.stage?"stage-current":""}"><span>${String(i+1).padStart(2,"0")}</span><strong>${escapeHTML(stage)}</strong><small>${i===6?"Owner release required":i===5?"Human review gate":"Work stage"}</small></div>`).join("");
   document.getElementById("minion-fleet").innerHTML=FACTORY_AGENTS.map(([name,team,desc],i)=>{
     const a=m.agents[name]||{status:"Standby",priority:"Normal",progress:0,task:"Unassigned"};
-    return `<article class="agent-card"><div class="agent-top"><span class="agent-avatar">M${String(i+1).padStart(2,"0")}</span><span class="tag amber">${escapeHTML(a.status)}</span></div><h3>${escapeHTML(name)}</h3><p class="muted">${escapeHTML(desc)}</p><div class="agent-meta"><span>Priority: ${escapeHTML(a.priority)}</span><span>Progress: ${Number(a.progress)||0}%</span></div><div class="progress-track"><i style="width:${Math.max(0,Math.min(100,Number(a.progress)||0))}%"></i></div><label>Assignment</label><input data-agent-task="${escapeHTML(name)}" value="${escapeHTML(a.task||"Unassigned")}" aria-label="Assignment for ${escapeHTML(name)}"><div class="agent-actions"><select data-agent-status="${escapeHTML(name)}" aria-label="Status for ${escapeHTML(name)}"><option ${a.status==="Standby"?"selected":""}>Standby</option><option ${a.status==="Queued"?"selected":""}>Queued</option><option ${a.status==="In progress"?"selected":""}>In progress</option><option ${a.status==="Blocked"?"selected":""}>Blocked</option><option ${a.status==="Complete"?"selected":""}>Complete</option></select><select data-agent-priority="${escapeHTML(name)}" aria-label="Priority for ${escapeHTML(name)}"><option ${a.priority==="Low"?"selected":""}>Low</option><option ${a.priority==="Normal"?"selected":""}>Normal</option><option ${a.priority==="High"?"selected":""}>High</option><option ${a.priority==="Urgent"?"selected":""}>Urgent</option></select></div></article>`;
+    return `<article class="agent-card"><div class="agent-top"><span class="agent-avatar">M${String(i+1).padStart(2,"0")}</span><span class="tag amber">${escapeHTML(a.status)}</span></div><h3>${escapeHTML(name)}</h3><p class="muted">${escapeHTML(desc)}</p><div class="agent-meta"><span>Priority: ${escapeHTML(a.priority)}</span><span>Supervisor: ${escapeHTML(a.supervisor||"Executive Supervisor Minion")}</span></div><div class="progress-track"><i style="width:${Math.max(0,Math.min(100,Number(a.progress)||0))}%"></i></div><label>Completion %</label><input data-agent-progress="${escapeHTML(name)}" type="number" min="0" max="100" value="${Number(a.progress)||0}" aria-label="Completion percentage for ${escapeHTML(name)}"><label>Assignment</label><input data-agent-task="${escapeHTML(name)}" value="${escapeHTML(a.task||"Unassigned")}" aria-label="Assignment for ${escapeHTML(name)}"><label>Deadline</label><input data-agent-deadline="${escapeHTML(name)}" type="date" value="${escapeHTML(a.deadline||"")}" aria-label="Deadline for ${escapeHTML(name)}"><div class="agent-meta"><span>Last work log: ${escapeHTML((a.history||[]).slice(-1)[0]||"No work history recorded")}</span></div><div class="agent-actions"><select data-agent-status="${escapeHTML(name)}" aria-label="Status for ${escapeHTML(name)}"><option ${a.status==="Standby"?"selected":""}>Standby</option><option ${a.status==="Queued"?"selected":""}>Queued</option><option ${a.status==="In progress"?"selected":""}>In progress</option><option ${a.status==="Blocked"?"selected":""}>Blocked</option><option ${a.status==="Complete"?"selected":""}>Complete</option></select><select data-agent-priority="${escapeHTML(name)}" aria-label="Priority for ${escapeHTML(name)}"><option ${a.priority==="Low"?"selected":""}>Low</option><option ${a.priority==="Normal"?"selected":""}>Normal</option><option ${a.priority==="High"?"selected":""}>High</option><option ${a.priority==="Urgent"?"selected":""}>Urgent</option></select></div></article>`;
   }).join("");
   document.getElementById("factory-products").innerHTML=products.map(p=>`<article class="product-card"><div class="product-card-top"><span class="tag">${escapeHTML(p.id)}</span><span class="tag amber">${escapeHTML(p.status)}</span></div><h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.kind||"Digital product")} · SKU ${escapeHTML(p.sku)}</p><div class="product-price">$<input data-product-price="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${Number(p.price).toFixed(2)}" aria-label="Retail price for ${escapeHTML(p.name)}"></div><div class="product-cost">${p.cost==null?"Unit cost not entered; profit unavailable":"Entered unit cost: $"+Number(p.cost).toFixed(2)+" · Estimated margin: $"+(Number(p.price)-Number(p.cost)).toFixed(2)}</div><button class="small-btn" data-product-review="${escapeHTML(p.id)}">Request owner review</button></article>`).join("");
 }
@@ -188,7 +188,8 @@ document.getElementById("approval-list").addEventListener("click",e=>{
   approval.decisionAt=new Date().toISOString();
   // This records an owner decision only; it does not execute an external action.
   const task=state.tasks.find(t=>t.id===approval.taskId);
-  if(task) task.status=approval.status==="Approved locally"?"Open":"Open";
+  if(task) task.status="Open";
+  if(approval.productId){const product=state.manufacturing.products.find(p=>p.id===approval.productId);if(product)product.status=approval.status==="Approved locally"?"Approved draft — not published":"Review rejected";}
   saveState();render();
 });
 document.getElementById("export-data").addEventListener("click",()=>{
@@ -217,13 +218,16 @@ document.getElementById("production-start").addEventListener("click",()=>{
 });
 document.getElementById("production-pause").addEventListener("click",()=>{state.manufacturing.running=false;saveState();render();});
 document.getElementById("minion-fleet").addEventListener("change",e=>{
-  const field=e.target.closest("[data-agent-task],[data-agent-status],[data-agent-priority]");if(!field)return;
-  const name=field.dataset.agentTask||field.dataset.agentStatus||field.dataset.agentPriority;
-  const a=state.manufacturing.agents[name]||(state.manufacturing.agents[name]={status:"Standby",priority:"Normal",progress:0,task:"Unassigned"});
+  const field=e.target.closest("[data-agent-task],[data-agent-status],[data-agent-priority],[data-agent-progress],[data-agent-deadline]");if(!field)return;
+  const name=field.dataset.agentTask||field.dataset.agentStatus||field.dataset.agentPriority||field.dataset.agentProgress||field.dataset.agentDeadline;
+  const a=state.manufacturing.agents[name]||(state.manufacturing.agents[name]={status:"Standby",priority:"Normal",progress:0,task:"Unassigned",deadline:"",supervisor:"Executive Supervisor Minion",history:[]});
   if(field.dataset.agentTask)a.task=field.value;
   if(field.dataset.agentStatus)a.status=field.value;
   if(field.dataset.agentPriority)a.priority=field.value;
-  saveState();if(!field.dataset.agentTask)renderManufacturing();
+  if(field.dataset.agentProgress)a.progress=Math.max(0,Math.min(100,Number(field.value)||0));
+  if(field.dataset.agentDeadline)a.deadline=field.value;
+  a.history=a.history||[];a.history.push(new Date().toLocaleString()+" — updated "+(field.dataset.agentTask?"assignment":field.dataset.agentStatus?"status":field.dataset.agentPriority?"priority":field.dataset.agentProgress?"progress":"deadline"));
+  saveState();renderManufacturing();
 });
 document.getElementById("factory-products").addEventListener("change",e=>{
   const field=e.target.closest("[data-product-price]");if(!field)return;
