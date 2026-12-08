@@ -33,7 +33,12 @@ let state = loadState();
 function loadState(){
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) return {...saved, manufacturing:saved.manufacturing || {running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
+    if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) {
+      const previous=saved.manufacturing||{};
+      const previousProducts=Array.isArray(previous.products)?previous.products:[];
+      const products=FACTORY_PRODUCTS.map(p=>({...p,...(previousProducts.find(x=>x.id===p.id)||{})}));
+      return {...saved,manufacturing:{running:false,agents:{},stage:"Research",...previous,products}};
+    }
   } catch(e) {}
   return {tasks:[], approvals:[], manufacturing:{running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
 }
