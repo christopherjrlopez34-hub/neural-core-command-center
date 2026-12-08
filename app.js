@@ -87,10 +87,18 @@ const pageNames = {
 function navigate(page){
   if(!pageNames[page] || !document.getElementById("page-"+page)) return;
   document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
+  document.querySelectorAll(".nav-item").forEach(el=>{
+    const active = el.dataset.page === page;
+    el.classList.toggle("active", active);
+    if(active) el.setAttribute("aria-current","page");
+    else el.removeAttribute("aria-current");
+  });
   document.getElementById("page-"+page).classList.add("active");
   document.getElementById("page-title").textContent=pageNames[page];
-  document.querySelector(".sidebar").classList.remove("open");
+  const sidebar = document.querySelector(".sidebar");
+  if(sidebar) sidebar.classList.remove("open");
+  const menuToggle = document.getElementById("menu-toggle");
+  if(menuToggle) menuToggle.setAttribute("aria-expanded","false");
   render();
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -284,7 +292,17 @@ document.getElementById("factory-products").addEventListener("click",e=>{
   state.approvals.push({id:makeId(),productId:p.id,title:"Product review: "+p.name,department:"Minion Manufacturing",status:"Pending",createdAt:new Date().toISOString()});
   p.status="Awaiting owner review";saveState();render();alert("Review request added. No listing was published.");
 });
-document.getElementById("menu-toggle").addEventListener("click",()=>document.querySelector(".sidebar").classList.toggle("open"));
+document.getElementById("menu-toggle").addEventListener("click",()=>{
+  const sidebar = document.querySelector(".sidebar");
+  const isOpen = sidebar.classList.toggle("open");
+  document.getElementById("menu-toggle").setAttribute("aria-expanded",String(isOpen));
+});
+document.addEventListener("click",e=>{
+  if(window.matchMedia("(max-width: 720px)").matches && !e.target.closest(".sidebar") && !e.target.closest("#menu-toggle")){
+    document.querySelector(".sidebar").classList.remove("open");
+    document.getElementById("menu-toggle").setAttribute("aria-expanded","false");
+  }
+});
 renderDepartments();
 render();
 if(!storageAvailable){
