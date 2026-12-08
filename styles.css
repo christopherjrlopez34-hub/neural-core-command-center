@@ -49,3 +49,5 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 .workcell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.workcell-card{padding:16px;background:linear-gradient(145deg,#111d25,#101720);border:1px solid #2b4149;border-radius:11px}.workcell-card>span{font-size:10px;color:var(--cyan);font-weight:900}.workcell-card h3{font-size:14px;margin:6px 0}.workcell-card p{font-size:11px;color:var(--muted);min-height:34px}.workcell-card button{margin-top:6px}
 @media(max-width:720px){.workcell-grid{grid-template-columns:1fr}}
+
+.agent-card input[type="number"],.agent-card input[type="date"]{font-variant-numeric:tabular-nums}
