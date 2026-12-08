@@ -51,3 +51,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:720px){.workcell-grid{grid-template-columns:1fr}}
 
 .agent-card input[type="number"],.agent-card input[type="date"]{font-variant-numeric:tabular-nums}
+
+.product-description{color:#b7c7ca;min-height:42px}.product-edit-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.product-edit-row label{font-size:10px;color:var(--muted)}.product-edit-row input{display:block;width:100%;min-width:0;min-height:38px;margin-top:4px;padding:8px;background:#0b1219;color:var(--text);border:1px solid #344550;border-radius:7px;font-size:11px}.division-finance{margin-bottom:14px}
+@media(max-width:720px){.product-edit-row{grid-template-columns:1fr 1fr}}
