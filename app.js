@@ -22,10 +22,10 @@ const FACTORY_AGENTS = [
 ["Executive Supervisor Minion","Executive","Coordinate work and prepare owner reports."]
 ];
 const FACTORY_PRODUCTS = [
-{id:"MM-001",name:"AI Business Command Planner — 2027 Edition",sku:"MM-PLN-2027",price:19.99,status:"Draft",cost:null,kind:"Flagship planner"},
-{id:"MM-002",name:"Business Money Tracker",sku:"MM-MNY-001",price:9.99,status:"Planned",cost:null,kind:"Finance tracker"},
-{id:"MM-003",name:"Entrepreneur Operations Kit",sku:"MM-OPS-001",price:14.99,status:"Planned",cost:null,kind:"Operations toolkit"},
-{id:"MM-004",name:"Complete Planner Bundle",sku:"MM-BND-001",price:34.99,status:"Planned",cost:null,kind:"Bundle"}
+{id:"MM-001",name:"AI Business Command Planner — 2027 Edition",sku:"MM-PLN-2027",description:"A 30-page business planning workbook for goals, operations, product development, marketing, sales, and monthly reviews.",price:19.99,discountPrice:null,status:"Draft",cost:null,kind:"Flagship planner",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
+{id:"MM-002",name:"Business Money Tracker",sku:"MM-MNY-001",description:"A future revenue, expense, payout, and cash review tracker.",price:9.99,discountPrice:null,status:"Planned",cost:null,kind:"Finance tracker",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
+{id:"MM-003",name:"Entrepreneur Operations Kit",sku:"MM-OPS-001",description:"A future operations and process-control template collection.",price:14.99,discountPrice:null,status:"Planned",cost:null,kind:"Operations toolkit",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
+{id:"MM-004",name:"Complete Planner Bundle",sku:"MM-BND-001",description:"A future bundle combining the planner, money tracker, and operations kit.",price:34.99,discountPrice:null,status:"Planned",cost:null,kind:"Bundle",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]}
 ];
 const ASSEMBLY_STAGES = ["Research","Content","Design","Quality assurance","Listing preparation","Owner approval","Publish (locked)"];
 let storageAvailable = true;
@@ -133,7 +133,7 @@ function renderManufacturing(){
     const a=m.agents[name]||{status:"Standby",priority:"Normal",progress:0,task:"Unassigned"};
     return `<article class="agent-card"><div class="agent-top"><span class="agent-avatar">M${String(i+1).padStart(2,"0")}</span><span class="tag amber">${escapeHTML(a.status)}</span></div><h3>${escapeHTML(name)}</h3><p class="muted">${escapeHTML(desc)}</p><div class="agent-meta"><span>Priority: ${escapeHTML(a.priority)}</span><span>Supervisor: ${escapeHTML(a.supervisor||"Executive Supervisor Minion")}</span></div><div class="progress-track"><i style="width:${Math.max(0,Math.min(100,Number(a.progress)||0))}%"></i></div><label>Completion %</label><input data-agent-progress="${escapeHTML(name)}" type="number" min="0" max="100" value="${Number(a.progress)||0}" aria-label="Completion percentage for ${escapeHTML(name)}"><label>Assignment</label><input data-agent-task="${escapeHTML(name)}" value="${escapeHTML(a.task||"Unassigned")}" aria-label="Assignment for ${escapeHTML(name)}"><label>Deadline</label><input data-agent-deadline="${escapeHTML(name)}" type="date" value="${escapeHTML(a.deadline||"")}" aria-label="Deadline for ${escapeHTML(name)}"><div class="agent-meta"><span>Last work log: ${escapeHTML((a.history||[]).slice(-1)[0]||"No work history recorded")}</span></div><div class="agent-actions"><select data-agent-status="${escapeHTML(name)}" aria-label="Status for ${escapeHTML(name)}"><option ${a.status==="Standby"?"selected":""}>Standby</option><option ${a.status==="Queued"?"selected":""}>Queued</option><option ${a.status==="In progress"?"selected":""}>In progress</option><option ${a.status==="Blocked"?"selected":""}>Blocked</option><option ${a.status==="Complete"?"selected":""}>Complete</option></select><select data-agent-priority="${escapeHTML(name)}" aria-label="Priority for ${escapeHTML(name)}"><option ${a.priority==="Low"?"selected":""}>Low</option><option ${a.priority==="Normal"?"selected":""}>Normal</option><option ${a.priority==="High"?"selected":""}>High</option><option ${a.priority==="Urgent"?"selected":""}>Urgent</option></select></div></article>`;
   }).join("");
-  document.getElementById("factory-products").innerHTML=products.map(p=>`<article class="product-card"><div class="product-card-top"><span class="tag">${escapeHTML(p.id)}</span><span class="tag amber">${escapeHTML(p.status)}</span></div><h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.kind||"Digital product")} · SKU ${escapeHTML(p.sku)}</p><div class="product-price">$<input data-product-price="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${Number(p.price).toFixed(2)}" aria-label="Retail price for ${escapeHTML(p.name)}"></div><div class="product-cost">${p.cost==null?"Unit cost not entered; profit unavailable":"Entered unit cost: $"+Number(p.cost).toFixed(2)+" · Estimated margin: $"+(Number(p.price)-Number(p.cost)).toFixed(2)}</div><button class="small-btn" data-product-review="${escapeHTML(p.id)}">Request owner review</button></article>`).join("");
+  document.getElementById("factory-products").innerHTML=products.map(p=>`<article class="product-card"><div class="product-card-top"><span class="tag">${escapeHTML(p.id)}</span><span class="tag amber">${escapeHTML(p.status)}</span></div><h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.kind||"Digital product")} · SKU ${escapeHTML(p.sku)}</p><p class="product-description">${escapeHTML(p.description||"Description not entered.")}</p><div class="product-price">Retail $<input data-product-price="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${Number(p.price).toFixed(2)}" aria-label="Retail price for ${escapeHTML(p.name)}"></div><div class="product-edit-row"><label>Unit cost $<input data-product-cost="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${p.cost==null?"":Number(p.cost).toFixed(2)}" aria-label="Unit cost for ${escapeHTML(p.name)}"></label><label>Discount price $<input data-product-discount="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${p.discountPrice==null?"":Number(p.discountPrice).toFixed(2)}" aria-label="Discount price for ${escapeHTML(p.name)}"></label></div><div class="product-cost">${p.cost==null?"Unit cost not entered; profit unavailable":"Estimated unit margin: $"+(Number(p.price)-Number(p.cost)).toFixed(2)+" before channel/payment fees"}</div><div class="product-cost">Channels (connection status shown separately): ${escapeHTML((p.salesChannels||[]).join(" · "))}</div><button class="small-btn" data-product-review="${escapeHTML(p.id)}">Request owner review</button></article>`).join("");
 }
 function render(){
   renderTasks();
@@ -230,10 +230,15 @@ document.getElementById("minion-fleet").addEventListener("change",e=>{
   saveState();renderManufacturing();
 });
 document.getElementById("factory-products").addEventListener("change",e=>{
-  const field=e.target.closest("[data-product-price]");if(!field)return;
-  const p=state.manufacturing.products.find(x=>x.id===field.dataset.productPrice);if(!p)return;
-  const value=Number(field.value);if(!Number.isFinite(value)||value<0){alert("Enter a valid non-negative price.");renderManufacturing();return;}
-  p.price=Math.round(value*100)/100;saveState();
+  const field=e.target.closest("[data-product-price],[data-product-cost],[data-product-discount]");if(!field)return;
+  const id=field.dataset.productPrice||field.dataset.productCost||field.dataset.productDiscount;
+  const p=state.manufacturing.products.find(x=>x.id===id);if(!p)return;
+  const value=field.value===""?null:Number(field.value);
+  if(value!==null&&(!Number.isFinite(value)||value<0)){alert("Enter a valid non-negative amount.");renderManufacturing();return;}
+  if(field.dataset.productPrice)p.price=Math.round(value*100)/100;
+  if(field.dataset.productCost)p.cost=value===null?null:Math.round(value*100)/100;
+  if(field.dataset.productDiscount)p.discountPrice=value===null?null:Math.round(value*100)/100;
+  saveState();renderManufacturing();
 });
 document.getElementById("factory-products").addEventListener("click",e=>{
   const btn=e.target.closest("[data-product-review]");if(!btn)return;
