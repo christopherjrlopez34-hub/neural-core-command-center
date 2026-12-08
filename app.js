@@ -8,14 +8,33 @@ const DEPARTMENTS = [
   ["Intelligence","◎","Research, reporting, and business insights."]
 ];
 const STORAGE_KEY = "neural-core-colorpopmart-v1"; // Local-only storage; not a cloud database.
+const FACTORY_AGENTS = [
+["Product Research Minion","Research","Find product opportunities and competitor patterns."],
+["Planner Content Minion","Content","Draft planner worksheets and instructions."],
+["Product Design Minion","Design","Prepare layouts and product artwork."],
+["Quality Assurance Minion","Quality","Check completeness, print layout, and file integrity."],
+["Product Listing Minion","Listings","Prepare product copy, SEO, and channel metadata."],
+["Marketing Minion","Marketing","Prepare launch campaigns and content calendars."],
+["Sales Monitoring Minion","Sales","Monitor verified sales when connected."],
+["Customer Support Minion","Support","Prepare customer-service drafts."],
+["Finance Minion","Finance","Reconcile verified fees, refunds, and proceeds."],
+["Executive Supervisor Minion","Executive","Coordinate work and prepare owner reports."]
+];
+const FACTORY_PRODUCTS = [
+{id:"MM-001",name:"AI Business Command Planner — 2027 Edition",sku:"MM-PLN-2027",price:19.99,status:"Draft",cost:null,kind:"Flagship planner"},
+{id:"MM-002",name:"Business Money Tracker",sku:"MM-MNY-001",price:9.99,status:"Planned",cost:null,kind:"Finance tracker"},
+{id:"MM-003",name:"Entrepreneur Operations Kit",sku:"MM-OPS-001",price:14.99,status:"Planned",cost:null,kind:"Operations toolkit"},
+{id:"MM-004",name:"Complete Planner Bundle",sku:"MM-BND-001",price:34.99,status:"Planned",cost:null,kind:"Bundle"}
+];
+const ASSEMBLY_STAGES = ["Research","Content","Design","Quality assurance","Listing preparation","Owner approval","Publish (locked)"];
 let storageAvailable = true;
 let state = loadState();
 function loadState(){
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) return saved;
+    if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) return {...saved, manufacturing:saved.manufacturing || {running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
   } catch(e) {}
-  return {tasks:[], approvals:[]};
+  return {tasks:[], approvals:[], manufacturing:{running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
 }
 function saveState(){
   try {
@@ -33,7 +52,7 @@ function escapeHTML(value){
 function makeId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 const pageNames = {
   overview:"Command Center", departments:"Departments", tasks:"Task Queue",
-  approvals:"Approval Queue", ledger:"Revenue Ledger", settings:"System Settings"
+  approvals:"Approval Queue", manufacturing:"Minion Manufacturing", ledger:"Revenue Ledger", settings:"System Settings"
 };
 function navigate(page){
   if(!pageNames[page] || !document.getElementById("page-"+page)) return;
@@ -98,9 +117,27 @@ function renderApprovals(){
       <div class="task-actions">${a.status==="Pending"?`<button class="small-btn" data-approval-action="approve" data-id="${a.id}">Record approval</button><button class="small-btn" data-approval-action="reject" data-id="${a.id}">Reject</button>`:"<span class='status-pill'>"+escapeHTML(a.status)+"</span>"}</div>
     </article>`).join(""):`<div class="empty-state">No approval requests. When a task needs owner review, it will appear here.</div>`;
 }
+function renderManufacturing(){
+  const m=state.manufacturing;
+  const running=!!m.running;
+  document.getElementById("production-state").textContent=running?"Production queue active":"Production paused";
+  document.getElementById("production-note").textContent=running?"Local production tasks may be queued. No autonomous AI execution is connected.":"The factory is configured for planning. Starting production queues local work only; it does not run autonomous AI jobs.";
+  document.getElementById("production-start").disabled=running;
+  document.getElementById("production-pause").disabled=!running;
+  const products=m.products||FACTORY_PRODUCTS;
+  document.getElementById("factory-product-count").textContent=products.length;
+  document.getElementById("factory-task-count").textContent=state.tasks.filter(t=>t.department==="Minion Manufacturing"&&t.status!=="Completed").length;
+  document.getElementById("assembly-line").innerHTML=ASSEMBLY_STAGES.map((stage,i)=>`<div class="assembly-stage ${stage===m.stage?"stage-current":""}"><span>${String(i+1).padStart(2,"0")}</span><strong>${escapeHTML(stage)}</strong><small>${i===6?"Owner release required":i===5?"Human review gate":"Work stage"}</small></div>`).join("");
+  document.getElementById("minion-fleet").innerHTML=FACTORY_AGENTS.map(([name,team,desc],i)=>{
+    const a=m.agents[name]||{status:"Standby",priority:"Normal",progress:0,task:"Unassigned"};
+    return `<article class="agent-card"><div class="agent-top"><span class="agent-avatar">M${String(i+1).padStart(2,"0")}</span><span class="tag amber">${escapeHTML(a.status)}</span></div><h3>${escapeHTML(name)}</h3><p class="muted">${escapeHTML(desc)}</p><div class="agent-meta"><span>Priority: ${escapeHTML(a.priority)}</span><span>Progress: ${Number(a.progress)||0}%</span></div><div class="progress-track"><i style="width:${Math.max(0,Math.min(100,Number(a.progress)||0))}%"></i></div><label>Assignment</label><input data-agent-task="${escapeHTML(name)}" value="${escapeHTML(a.task||"Unassigned")}" aria-label="Assignment for ${escapeHTML(name)}"><div class="agent-actions"><select data-agent-status="${escapeHTML(name)}" aria-label="Status for ${escapeHTML(name)}"><option ${a.status==="Standby"?"selected":""}>Standby</option><option ${a.status==="Queued"?"selected":""}>Queued</option><option ${a.status==="In progress"?"selected":""}>In progress</option><option ${a.status==="Blocked"?"selected":""}>Blocked</option><option ${a.status==="Complete"?"selected":""}>Complete</option></select><select data-agent-priority="${escapeHTML(name)}" aria-label="Priority for ${escapeHTML(name)}"><option ${a.priority==="Low"?"selected":""}>Low</option><option ${a.priority==="Normal"?"selected":""}>Normal</option><option ${a.priority==="High"?"selected":""}>High</option><option ${a.priority==="Urgent"?"selected":""}>Urgent</option></select></div></article>`;
+  }).join("");
+  document.getElementById("factory-products").innerHTML=products.map(p=>`<article class="product-card"><div class="product-card-top"><span class="tag">${escapeHTML(p.id)}</span><span class="tag amber">${escapeHTML(p.status)}</span></div><h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.kind||"Digital product")} · SKU ${escapeHTML(p.sku)}</p><div class="product-price">$<input data-product-price="${escapeHTML(p.id)}" type="number" min="0" step="0.01" value="${Number(p.price).toFixed(2)}" aria-label="Retail price for ${escapeHTML(p.name)}"></div><div class="product-cost">${p.cost==null?"Unit cost not entered; profit unavailable":"Entered unit cost: $"+Number(p.cost).toFixed(2)+" · Estimated margin: $"+(Number(p.price)-Number(p.cost)).toFixed(2)}</div><button class="small-btn" data-product-review="${escapeHTML(p.id)}">Request owner review</button></article>`).join("");
+}
 function render(){
   renderTasks();
   renderApprovals();
+  renderManufacturing();
 }
 document.getElementById("task-form").addEventListener("submit",e=>{
   e.preventDefault();
@@ -162,6 +199,34 @@ document.getElementById("export-data").addEventListener("click",()=>{
 document.getElementById("clear-data").addEventListener("click",()=>{
   if(!confirm("This permanently clears locally saved tasks and approval records from this browser. Continue?")) return;
   state={tasks:[],approvals:[]};saveState();render();
+});
+document.getElementById("production-start").addEventListener("click",()=>{
+  state.manufacturing.running=true;
+  if(!state.tasks.some(t=>t.title==="Begin flagship planner production plan"&&t.status!=="Completed"))state.tasks.push({id:makeId(),title:"Begin flagship planner production plan",department:"Minion Manufacturing",priority:"High",notes:"Stage the planner workflow. Owner review required before publication.",status:"Open",createdAt:new Date().toISOString()});
+  state.manufacturing.stage="Research";saveState();render();
+});
+document.getElementById("production-pause").addEventListener("click",()=>{state.manufacturing.running=false;saveState();render();});
+document.getElementById("minion-fleet").addEventListener("change",e=>{
+  const field=e.target.closest("[data-agent-task],[data-agent-status],[data-agent-priority]");if(!field)return;
+  const name=field.dataset.agentTask||field.dataset.agentStatus||field.dataset.agentPriority;
+  const a=state.manufacturing.agents[name]||(state.manufacturing.agents[name]={status:"Standby",priority:"Normal",progress:0,task:"Unassigned"});
+  if(field.dataset.agentTask)a.task=field.value;
+  if(field.dataset.agentStatus)a.status=field.value;
+  if(field.dataset.agentPriority)a.priority=field.value;
+  saveState();if(!field.dataset.agentTask)renderManufacturing();
+});
+document.getElementById("factory-products").addEventListener("change",e=>{
+  const field=e.target.closest("[data-product-price]");if(!field)return;
+  const p=state.manufacturing.products.find(x=>x.id===field.dataset.productPrice);if(!p)return;
+  const value=Number(field.value);if(!Number.isFinite(value)||value<0){alert("Enter a valid non-negative price.");renderManufacturing();return;}
+  p.price=Math.round(value*100)/100;saveState();
+});
+document.getElementById("factory-products").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-product-review]");if(!btn)return;
+  const p=state.manufacturing.products.find(x=>x.id===btn.dataset.productReview);if(!p)return;
+  if(state.approvals.some(a=>a.productId===p.id&&a.status==="Pending")){alert("This product already has a pending owner review.");return;}
+  state.approvals.push({id:makeId(),productId:p.id,title:"Product review: "+p.name,department:"Minion Manufacturing",status:"Pending",createdAt:new Date().toISOString()});
+  p.status="Awaiting owner review";saveState();render();alert("Review request added. No listing was published.");
 });
 document.getElementById("menu-toggle").addEventListener("click",()=>document.querySelector(".sidebar").classList.toggle("open"));
 renderDepartments();
