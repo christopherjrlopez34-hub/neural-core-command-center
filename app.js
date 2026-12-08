@@ -5,7 +5,8 @@ const DEPARTMENTS = [
   ["Customer Service","♡","Support workflows, response drafts, and issue tracking."],
   ["Operations","⌘","Store operations, fulfillment planning, and process control."],
   ["Back Office","▤","Administration, finance organization, and record keeping."],
-  ["Intelligence","◎","Research, reporting, and business insights."]
+  ["Intelligence","◎","Research, reporting, and business insights."],
+  ["Minion Manufacturing","⚙","Digital product factory, game apps, software tools, and production workflows."]
 ];
 const STORAGE_KEY = "neural-core-colorpopmart-v1"; // Local-only storage; not a cloud database.
 const FACTORY_AGENTS = [
@@ -199,6 +200,15 @@ document.getElementById("export-data").addEventListener("click",()=>{
 document.getElementById("clear-data").addEventListener("click",()=>{
   if(!confirm("This permanently clears locally saved tasks and approval records from this browser. Continue?")) return;
   state={tasks:[],approvals:[]};saveState();render();
+});
+document.getElementById("page-manufacturing").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-workcell]");if(!btn)return;
+  const cell=btn.dataset.workcell;
+  navigate("tasks");
+  document.getElementById("task-department").value="Minion Manufacturing";
+  document.getElementById("task-title").value="Build product: "+cell;
+  document.getElementById("task-notes").value="Factory workcell: "+cell+". Define buyer, requirements, deliverables, quality checks, and owner approval before release.";
+  document.getElementById("task-title").focus();
 });
 document.getElementById("production-start").addEventListener("click",()=>{
   state.manufacturing.running=true;
