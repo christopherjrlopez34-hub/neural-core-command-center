@@ -30,17 +30,41 @@ const FACTORY_PRODUCTS = [
 const ASSEMBLY_STAGES = ["Research","Content","Design","Quality assurance","Listing preparation","Owner approval","Publish (locked)"];
 let storageAvailable = true;
 let state = loadState();
+function createInitialState(){
+  return {
+    tasks: [],
+    approvals: [],
+    manufacturing: {
+      running: false,
+      agents: {},
+      products: FACTORY_PRODUCTS.map(p => ({...p})),
+      stage: "Research"
+    }
+  };
+}
 function loadState(){
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) {
-      const previous=saved.manufacturing||{};
-      const previousProducts=Array.isArray(previous.products)?previous.products:[];
-      const products=FACTORY_PRODUCTS.map(p=>({...p,...(previousProducts.find(x=>x.id===p.id)||{})}));
-      return {...saved,manufacturing:{running:false,agents:{},stage:"Research",...previous,products}};
+      const previous = saved.manufacturing && typeof saved.manufacturing === "object" ? saved.manufacturing : {};
+      const previousProducts = Array.isArray(previous.products) ? previous.products : [];
+      const products = FACTORY_PRODUCTS.map(p => ({...p, ...(previousProducts.find(x => x && x.id === p.id) || {})}));
+      return {
+        ...createInitialState(),
+        ...saved,
+        manufacturing: {
+          ...createInitialState().manufacturing,
+          ...previous,
+          agents: previous.agents && typeof previous.agents === "object" ? previous.agents : {},
+          products,
+          stage: typeof previous.stage === "string" ? previous.stage : "Research"
+        }
+      };
     }
-  } catch(e) {}
-  return {tasks:[], approvals:[], manufacturing:{running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
+  } catch(e) {
+    console.warn("Saved workspace data could not be read; starting with a clean workspace.", e);
+  }
+  return createInitialState();
 }
 function saveState(){
   try {
@@ -124,7 +148,12 @@ function renderApprovals(){
     </article>`).join(""):`<div class="empty-state">No approval requests. When a task needs owner review, it will appear here.</div>`;
 }
 function renderManufacturing(){
-  const m=state.manufacturing;
+  if(!state.manufacturing || typeof state.manufacturing !== "object") {
+    state.manufacturing = createInitialState().manufacturing;
+  }
+  const m = state.manufacturing;
+  if(!Array.isArray(m.products)) m.products = FACTORY_PRODUCTS.map(p => ({...p}));
+  if(!m.agents || typeof m.agents !== "object") m.agents = {};
   const running=!!m.running;
   document.getElementById("production-state").textContent=running?"Production queue active":"Production paused";
   document.getElementById("production-note").textContent=running?"Local production tasks may be queued. No autonomous AI execution is connected.":"The factory is configured for planning. Starting production queues local work only; it does not run autonomous AI jobs.";
@@ -205,7 +234,10 @@ document.getElementById("export-data").addEventListener("click",()=>{
 });
 document.getElementById("clear-data").addEventListener("click",()=>{
   if(!confirm("This permanently clears locally saved tasks and approval records from this browser. Continue?")) return;
-  state={tasks:[],approvals:[]};saveState();render();
+  state = createInitialState();
+  saveState();
+  render();
+  navigate("overview");
 });
 document.getElementById("page-manufacturing").addEventListener("click",e=>{
   const btn=e.target.closest("[data-workcell]");if(!btn)return;
