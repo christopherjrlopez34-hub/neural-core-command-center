@@ -34,3 +34,7 @@
 @media(max-width:720px){.core-visual{width:180px;height:190px;flex-basis:180px;transform:scale(.62);margin-left:-55px;margin-right:-65px}.hero-panel{gap:0}.workflow-strip{padding:12px}.workflow-step small{display:none}.workflow-step strong{font-size:8px}.integration-panel{grid-column:auto}}
 
 .storage-warning{margin:14px 24px 0;padding:11px 14px;border:1px solid #8b6631;background:#2b2114;color:#ffd28b;border-radius:9px;font-size:13px}.storage-warning[hidden]{display:none}
+
+/* Department launch controls */
+.dept-open-btn{margin-top:12px;min-height:36px;padding:7px 10px;border:1px solid #426052;border-radius:7px;background:#13251f;color:var(--green);font-size:11px;font-weight:700}
+.dept-open-btn:hover,.dept-open-btn:focus-visible{border-color:var(--green);background:#1a3026;outline:2px solid #a5ff5544;outline-offset:2px}
