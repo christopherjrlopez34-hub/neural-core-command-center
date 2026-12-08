@@ -20,6 +20,7 @@
       <nav id="navigation">
         <button class="nav-item active" data-page="overview">◈ <span>Command Center</span></button>
         <button class="nav-item" data-page="departments">⌘ <span>Departments</span></button>
+        <button class="nav-item" data-page="manufacturing">⚙ <span>Minion Manufacturing</span><b>001</b></button>
         <button class="nav-item" data-page="tasks">▤ <span>Task Queue</span><b id="task-count">0</b></button>
         <button class="nav-item" data-page="approvals">◇ <span>Approval Queue</span><b id="approval-count">0</b></button>
         <button class="nav-item" data-page="ledger">▥ <span>Revenue Ledger</span></button>
@@ -90,6 +91,34 @@
       <section class="page" id="page-departments">
         <div class="page-intro"><div class="eyebrow">WORKFORCE STRUCTURE</div><h2>Seven departments</h2><p>Organize work by business function. Department cards are planning workspaces, not autonomous agents.</p></div>
         <div class="department-grid large" id="all-departments"></div>
+      </section>
+      <section class="page" id="page-manufacturing">
+        <div class="page-intro"><div class="eyebrow">BUSINESS DIVISION 001</div><h2>MINION MANUFACTURING</h2><p>Digital product assembly line for planners, business kits, game apps, and future software products. Owner-controlled safe mode.</p></div>
+        <div class="manufacturing-hero">
+          <div><span class="eyebrow green">PRODUCTION CONTROL</span><h3 id="production-state">Production paused</h3><p id="production-note">The factory is configured for planning. Starting production queues local work only; it does not run autonomous AI jobs.</p></div>
+          <div class="button-row"><button id="production-start" class="primary-btn">▶ Start production</button><button id="production-pause" class="secondary-btn">Ⅱ Pause</button></div>
+        </div>
+        <div class="stats-grid manufacturing-stats">
+          <article class="stat-card"><span>Agents configured</span><strong>10</strong><small>Execution not connected</small></article>
+          <article class="stat-card"><span>Product drafts</span><strong id="factory-product-count">4</strong><small>Owner-editable catalog</small></article>
+          <article class="stat-card"><span>Queued production tasks</span><strong id="factory-task-count">0</strong><small>Stored on this device</small></article>
+          <article class="stat-card"><span>Verified sales</span><strong>—</strong><small>No payment source connected</small></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">ASSEMBLY LINE</div><h2>Production stages</h2></div><span class="tag amber">MANUAL QUEUE · SAFE MODE</span></div>
+        <div class="assembly-line" id="assembly-line"></div>
+        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">10 AGENT ROLES</span></div>
+        <div id="minion-fleet" class="agent-grid"></div>
+        <div class="section-heading"><div><div class="eyebrow">PRODUCT FACTORY</div><h2>Product catalog</h2></div><span class="tag green">DRAFT CATALOG</span></div>
+        <div id="factory-products" class="factory-products"></div>
+        <div class="section-heading"><div><div class="eyebrow">SALES CHANNELS</div><h2>Marketplace connections</h2></div></div>
+        <div class="channel-grid">
+          <article class="panel"><h3>Neural Core storefront</h3><p class="muted">Storefront module planned. Not yet connected to checkout or Shopify.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Payhip</h3><p class="muted">Manual listing and order reconciliation only.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Etsy</h3><p class="muted">Manual listing and order reconciliation only.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Shopify · ColorPopMart</h3><p class="muted">No Shopify app authorization configured for this division.</p><span class="tag amber">NOT CONNECTED</span></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">OWNER REVIEW</div><h2>Product approval gate</h2></div><button class="text-btn" data-go="approvals">Open approval queue →</button></div>
+        <div class="notice"><strong>Nothing publishes automatically.</strong> Product approval here records a local review request only. Payment capture, refunds, publishing, and purchases remain disabled until secure integrations are built and tested.</div>
       </section>
       <section class="page" id="page-tasks">
         <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create and track work. Tasks are stored in this browser on this device.</p></div>
