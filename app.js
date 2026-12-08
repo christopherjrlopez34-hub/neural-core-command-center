@@ -53,11 +53,12 @@ document.addEventListener("click",e=>{
   const go=e.target.closest("[data-go]");
   if(go) navigate(go.dataset.go);
 });
+document.addEventListener("click",e=>{const btn=e.target.closest("[data-open-department]");if(!btn)return;const department=btn.dataset.openDepartment;const select=document.getElementById("task-department");if(select)select.value=department;navigate("tasks");const heading=document.querySelector("#page-tasks .page-intro p");if(heading)heading.textContent="Create and track "+department+" work. Tasks are stored in this browser on this device.";});
 function renderDepartments(){
   const html=DEPARTMENTS.map(([name,icon,desc])=>`
     <article class="department-card">
       <div class="dept-icon">${icon}</div><h3>${name}</h3>
-      <p>${desc}</p><div class="dept-status">● PLANNING WORKSPACE</div>
+      <p>${desc}</p><div class="dept-status">● PLANNING WORKSPACE</div><button class="dept-open-btn" type="button" data-open-department="${name}">Open workspace →</button>
     </article>`).join("");
   document.getElementById("overview-departments").innerHTML=html;
   document.getElementById("all-departments").innerHTML=html;
