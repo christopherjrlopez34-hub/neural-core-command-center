@@ -209,7 +209,7 @@ document.getElementById("task-form").addEventListener("submit",async e=>{
   const dueValue=document.getElementById("task-deadline").value;
   const idempotencyKey="dashboard-manual:"+currentSession.user.id+":"+(crypto.randomUUID?crypto.randomUUID():makeId());
   const notes=document.getElementById("task-notes").value.trim();
-  const payload={source:"neural_core_command_center",minion_name:MINION_LABELS[agentKey]||agent.agent_name,context:{store:"ColorPopMart",platform:"Shopify",department:agent.department,notes}};
+  const payload={title:title,source:"neural_core_command_center",minion_name:MINION_LABELS[agentKey]||agent.agent_name,context:{store:"ColorPopMart",platform:"Shopify",department:agent.department,notes}};
   const {data,error}=await supabaseClient.rpc("nexus_create_operational_task",{
     p_department:agent.department,p_action_type:"MINION_WORK_DRAFT",p_title:title,p_notes:notes,
     p_priority:priorityMap[document.getElementById("task-priority").value]||"NORMAL",
