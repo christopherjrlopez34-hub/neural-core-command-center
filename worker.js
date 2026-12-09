@@ -38,11 +38,6 @@ Task: ${JSON.stringify({
       generated_at: now, worker_id: workerId, external_side_effects: false,
       note: "Planning output only; no Shopify or financial mutation was performed."
     };
-    const { error: taskError } = await db.from("nexus_tasks").update({
-      status: "SIMULATED", quality_report: proposal, execution_proof: proof,
-      completed_at: now, locked_by: null, locked_at: null, last_error: null
-    }).eq("id", claimed.id).eq("locked_by", workerId);
-    if (taskError) throw taskError;
 
     const { error: ledgerError } = await db.from("nexus_execution_ledger").upsert({
       idempotency_key: claimed.idempotency_key, task_id: claimed.id,
@@ -52,12 +47,18 @@ Task: ${JSON.stringify({
     }, { onConflict: "idempotency_key" });
     if (ledgerError) throw ledgerError;
 
+    const { error: taskError } = await db.from("nexus_tasks").update({
+      status: "SIMULATED", quality_report: proposal, execution_proof: proof,
+      completed_at: now, locked_by: null, locked_at: null, last_error: null
+    }).eq("id", claimed.id).eq("locked_by", workerId);
+    if (taskError) throw taskError;
+
     const { error: auditError } = await db.from("nexus_audit_logs").insert({
       task_id: claimed.id, shop_domain: claimed.shop_domain, actor: workerId,
       event_type: "GEMINI_TASK_PLANNED_SIMULATION", mode: "SIMULATED",
       details: { proposal, execution_proof: proof }
     });
-    if (auditError) throw auditError;
+    if (auditError) console.error("Audit log insert failed after simulation:", auditError.message);
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
