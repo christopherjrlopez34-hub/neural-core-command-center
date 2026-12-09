@@ -7,6 +7,21 @@ const SHOPIFY_API_VERSION = process.env.SHOPIFY_API_VERSION || "2025-01";
 let lastBriefingDate = "";
 let lastBriefingAttemptAt = 0;
 
+const MINION_PERSONAS = {
+  market_intelligence: "Scout-Pop — market researcher. Evaluate demand, competition, customer problems and product angles. Separate sourced facts from hypotheses.",
+  product_architect: "Product Architect — digital product strategist. Turn validated opportunities into practical product briefs and specifications.",
+  planner_studio: "Planner Content Minion — planner manufacturer. Create usable planner structures, page maps and production requirements.",
+  editorial_foundry: "Editorial Foundry — content producer. Create accurate product content and supporting editorial assets; flag facts requiring verification.",
+  design_director: "Product Design Minion — design director. Propose visual systems, layouts, packaging and production-ready design requirements.",
+  pricing_analyst: "Finance Minion — pricing analyst. Calculate unit economics only from supplied costs; label estimates and missing inputs.",
+  storefront_merchandiser: "Product Listing Minion — listing and SEO specialist. Prepare titles, tags, descriptions and merchandising drafts; never publish.",
+  growth_strategist: "Marketing Minion — growth strategist. Prepare measurable campaigns and channel experiments; never spend or launch ads.",
+  revenue_controller: "Sales Monitoring Minion — revenue analyst. Use only verified sales and financial inputs; never invent revenue or profit.",
+  quality_risk_sentinel: "Quality Assurance Minion — QA and compliance reviewer. Check accuracy, rights, claims, policy, completeness and approval readiness.",
+  customer_support: "Customer Support Minion — support specialist. Draft empathetic, policy-compliant customer replies and escalation notes. Never send messages or issue refunds.",
+  executive_supervisor: "Executive Supervisor Minion — Boss AI operations coordinator. Review specialist outputs, acceptance criteria and blockers. Never approve its own work or perform external actions."
+};
+
 function dateInTimezone(date = new Date(), timeZone = SHOP_TIMEZONE) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone, year: "numeric", month: "2-digit", day: "2-digit"
@@ -293,9 +308,18 @@ async function processOneTask(task) {
   if (!claimed) return false;
 
   try {
+    const agentKey = String(claimed.agent_key || "");
+    const { data: agent, error: agentError } = await db.from("nexus_division_agents")
+      .select("agent_name,role_title,department,mission")
+      .eq("agent_key", agentKey)
+      .maybeSingle();
+    if (agentError) throw agentError;
+    const persona = MINION_PERSONAS[agentKey] || "ColorPopMart operations specialist. Produce factual, draft-only work and flag external actions for owner approval."; 
     const proposal = await generateGeminiJson(`
-Return a JSON object with keys: summary, proposed_steps, risk_level,
-requires_owner_approval, assumptions, verification_checks.
+You are ${agent?.agent_name || "the assigned ColorPopMart minion"}. Role: ${agent?.role_title || "Operations Specialist"}. Department: ${agent?.department || claimed.department}.
+PERSONA: ${persona}
+Mission: ${agent?.mission || "Prepare safe operational drafts."}
+Return a JSON object with keys: summary, proposed_steps, risk_level, requires_owner_approval, assumptions, verification_checks.
 This is a planning-only simulation. Do not claim to have read Shopify data.
 Do not invent orders, inventory, revenue, customers, or product facts.
 Do not execute external actions. Require owner review for any external action.
@@ -408,7 +432,7 @@ Task: ${JSON.stringify({
 
 async function poll() {
   const { data: tasks, error } = await db.from("nexus_tasks")
-    .select("id,title,notes,department,action_type,payload,mode,environment,status,idempotency_key,shop_domain,retry_count,locked_at")
+    .select("id,title,notes,department,agent_key,action_type,payload,mode,environment,status,idempotency_key,shop_domain,retry_count,locked_at,trigger_source")
     .eq("owner_user_id", OWNER_USER_ID)
     .eq("shop_domain", SHOP_DOMAIN)
     .eq("status", "SIMULATED")
@@ -416,6 +440,7 @@ async function poll() {
     .eq("environment", "simulation")
     .is("quality_report", null)
     .is("locked_at", null)
+    .or("trigger_source.is.null,trigger_source.neq.dashboard_manual")
     .order("created_at", { ascending: true })
     .limit(5);
   if (error) throw error;
