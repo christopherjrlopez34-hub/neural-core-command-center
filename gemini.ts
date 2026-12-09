@@ -56,7 +56,7 @@ export async function generateGeminiJson<T = Record<string, unknown>>(prompt: st
       });
       const raw = response.text?.trim();
       if (!raw) throw new Error("Gemini returned an empty JSON response");
-      return JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "")) as T;
+      return JSON.parse(raw) as T;
     } catch (error: any) {
       lastError = error;
       const status = Number(error?.status || error?.code || 0);
