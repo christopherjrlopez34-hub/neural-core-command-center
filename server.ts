@@ -32,7 +32,7 @@ app.use(helmet({
 }));
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || /^https:\/\/([a-z0-9-]+\.)?myshopify\.com$/i.test(origin) ||
+    if (!origin || /^https:\/\/([a-z0-9-]+\\.)?myshopify\\.com$/i.test(origin) ||
       origin === "https://admin.shopify.com" || process.env.NODE_ENV !== "production") {
       callback(null, true);
     } else callback(new Error("Origin not allowed"));
@@ -45,7 +45,7 @@ app.use(express.static(path.join(process.cwd(), "public")));
 export async function verifyOwner(req: OwnerRequest, res: Response, next: NextFunction) {
   try {
     const authorization = req.headers.authorization || "";
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\\s+(.+)$/i);
     if (!match) return res.status(401).json({ error: "A valid Supabase bearer token is required." });
 
     const token = match[1];
@@ -74,12 +74,12 @@ app.get("/health", (_req, res) => res.status(200).json({
 }));
 
 app.get("/api/nexus/health", verifyOwner, async (req: OwnerRequest, res: Response) => {
-  const { data, error } = await req.db!.from("nexus_tasks")
+  const { count, error } = await req.db!.from("nexus_tasks")
     .select("id", { count: "exact", head: true })
     .eq("owner_user_id", req.ownerId)
     .eq("shop_domain", SHOP_DOMAIN);
   if (error) return res.status(503).json({ ok: false, database: "unavailable", error: error.message });
-  return res.json({ ok: true, database: "connected", taskCount: data?.length ?? 0, shopDomain: SHOP_DOMAIN });
+  return res.json({ ok: true, database: "connected", taskCount: count ?? 0, shopDomain: SHOP_DOMAIN });
 });
 
 app.get("/api/nexus/state", verifyOwner, async (req: OwnerRequest, res: Response) => {
@@ -90,8 +90,8 @@ app.get("/api/nexus/state", verifyOwner, async (req: OwnerRequest, res: Response
     db.from("nexus_division_agents").select("*").eq("is_active", true).order("sort_order"),
     db.from("nexus_missions").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }),
     db.from("nexus_agent_performance").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("period_start", { ascending: false }).limit(100),
-    db.from("nexus_execution_ledger").select("*").eq("shop_domain", SHOP_DOMAIN).order("executed_at", { ascending: false }).limit(100),
-    db.from("nexus_audit_logs").select("*").eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(50)
+    db.from("nexus_execution_ledger").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("executed_at", { ascending: false }).limit(100),
+    db.from("nexus_audit_logs").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(50)
   ]);
   const errors = [tasks.error, approvals.error, agents.error, missions.error, performance.error, ledger.error, audit.error].filter(Boolean);
   if (errors.length) return res.status(503).json({ error: "Could not load command center state.", details: errors.map(e => e!.message) });
