@@ -178,7 +178,7 @@ function renderManufacturing(){
   const m=state.manufacturing;
   const running=!!m.running;
   document.getElementById("production-state").textContent=running?"Production queue active":"Production paused";
-  document.getElementById("production-note").textContent=running?"Local production tasks may be queued. No autonomous AI execution is connected.":"The factory is configured for planning. Starting production queues local work only; it does not run autonomous AI jobs.";
+  document.getElementById("production-note").textContent=running?"Production tasks are being queued. Assign minions in Task Queue and run their server-side AI drafts there.":"The factory can create production plans. Minion runs are launched from cloud tasks; gated work waits for owner review.";
   document.getElementById("production-start").disabled=running;
   document.getElementById("production-pause").disabled=!running;
   const products=m.products||FACTORY_PRODUCTS;
