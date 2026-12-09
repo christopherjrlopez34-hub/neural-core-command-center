@@ -143,7 +143,7 @@ function renderTasks(){
        t.status==="PLANNING"?'<span class="status-pill">Minion running</span>':
        '<span class="status-pill">'+escapeHTML(t.viewStatus)+'</span>'):
       (t.status!=="Completed"?'<button class="small-btn" data-task-action="progress" data-id="'+t.id+'">'+(t.status==="Open"?"Start":"Reopen")+'</button><button class="small-btn" data-task-action="approval" data-id="'+t.id+'">Request approval</button><button class="small-btn" data-task-action="complete" data-id="'+t.id+'">Complete</button>':"")+
-      '<button class="small-btn" data-task-action="delete" data-id="'+t.id+'">Delete</button>');
+      '<button class="small-btn" data-task-action="delete" data-id="'+t.id+'">Delete</button>';
     return '<article class="task-item"><div class="task-main"><strong>'+escapeHTML(t.title)+'</strong><div class="task-meta">'+escapeHTML(t.department)+' · '+escapeHTML(t.priority||"NORMAL")+' priority · '+escapeHTML(date)+'</div>'+(notes?'<div class="task-meta">'+escapeHTML(notes)+'</div>':"")+'<div class="task-meta">Status: '+escapeHTML(t.viewStatus||t.status)+''+(t.isCloud&&t.agent_key?' · '+escapeHTML(MINION_LABELS[t.agent_key]||t.agent_key):"")+'</div>'+resultMarkup+'</div><div class="task-actions">'+actions+'</div></article>';
   }).join(""):'<div class="empty-state">No tasks in this view. Create a cloud task and assign a minion to begin.</div>';
   const open=allTasks.filter(t=>["Open","In progress"].includes(t.viewStatus)).length;
