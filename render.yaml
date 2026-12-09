@@ -49,6 +49,10 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: OWNER_USER_ID
+        sync: false
+      - key: SHOPIFY_STORE_DOMAIN
+        sync: false
       - key: EXECUTION_ENVIRONMENT
         value: simulation
       - key: WORKER_POLL_INTERVAL_MS
