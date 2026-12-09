@@ -250,20 +250,10 @@ Deno.serve(async (req: Request) => {
   if (ownerGuardError || !ownerGuard) return reply(503, { error: "Owner guard is not configured." });
   if (ownerGuard.owner_user_id !== ownerId) return reply(403, { error: "Owner authorization required." });
 
-  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
-  const { count: recentRuns, error: rateLimitError } = await admin
-    .from("nexus_audit_logs")
-    .select("id", { count: "exact", head: true })
-    .eq("actor", ownerId)
-    .in("event_type", [
-      "GEMINI_AI_DRAFT_GENERATED",
-      "GEMINI_AI_DRAFT_AWAITING_OWNER_APPROVAL",
-      "GEMINI_AI_DRAFT_NEEDS_REVIEW",
-      "GEMINI_AI_DRAFT_FAILED"
-    ])
-    .gte("created_at", minuteAgo);
+  const { data: runCount, error: rateLimitError } = await admin
+    .rpc("nexus_consume_minion_run", { p_owner_user_id: ownerId });
   if (rateLimitError) return reply(503, { error: "Could not verify AI rate limit. Try again shortly." });
-  if ((recentRuns ?? 0) >= 5) return reply(429, { error: "AI run limit reached: wait one minute before running another minion task." });
+  if (Number(runCount) > 5) return reply(429, { error: "AI run limit reached: wait one minute before running another minion task." });
   const { data: task, error: readError } = await admin.from("nexus_tasks")
     .select("id,owner_user_id,shop_domain,department,agent_key,action_type,title,notes,priority,due_at,mode,status,requires_approval,payload,quality_report")
     .eq("id", taskId).eq("owner_user_id", ownerId).maybeSingle();
