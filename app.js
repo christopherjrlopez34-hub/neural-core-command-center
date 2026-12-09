@@ -339,7 +339,7 @@ function updateConnectionStatus(){
   const aiDetail=document.getElementById("ai-provider-detail");
   if(dbStatus)dbStatus.textContent=currentSession?"CONNECTED":"NOT CONNECTED";
   if(dbDetail)dbDetail.textContent=currentSession?"Owner session active. Tasks, agent roster and approvals sync with Supabase.":"Waiting for owner sign-in.";
-  if(aiStatus)aiStatus.textContent=aiHealth?.ok?"VERIFIED":"NEEDS SETUP";
+  if(aiStatus)aiStatus.textContent=aiHealth?.ok?(aiHealth.model_access_verified?"MODEL VERIFIED":"ENDPOINT READY"):"NEEDS SETUP";
   if(aiDetail)aiDetail.textContent=aiHealth?.message||(aiHealth?.error||"Gemini endpoint health check has not passed.");
 }
 function populateAgentSelect(){
@@ -394,6 +394,8 @@ async function runMinion(taskId){
       if(error.context&&typeof error.context.json==="function"){const body=await error.context.json().catch(()=>null);if(body?.error)detail=body.error;}
       throw new Error(detail);
     }
+    aiHealth={...aiHealth,ok:true,model_access_verified:true,message:"Gemini returned a structured result using "+(data?.model||"the configured model")+". The endpoint and model are verified."};
+    updateConnectionStatus();
     await refreshCloudState();
     showCloudMessage(data?.status==="AWAITING_APPROVAL"?"Structured AI result saved and routed to the Owner Approval Airlock. No Shopify action was executed.":data?.message||"Structured AI result saved to the task.");
   }catch(error){
