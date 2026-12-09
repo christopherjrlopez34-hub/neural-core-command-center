@@ -10,13 +10,27 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section id="auth-gate" class="auth-gate">
+    <form id="auth-form" class="auth-card">
+      <div class="brand-mark">N</div>
+      <div class="eyebrow green">OWNER AUTHENTICATION</div>
+      <h1>ColorPopMart Command Center</h1>
+      <p class="muted">Sign in with the authorized Supabase owner account to load cloud tasks, run minions, and review approvals.</p>
+      <label for="auth-email">Owner email</label>
+      <input id="auth-email" type="email" required autocomplete="username" placeholder="you@example.com">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Supabase account password">
+      <button id="auth-submit" class="primary-btn" type="submit">Sign in securely</button>
+      <p id="auth-status" class="auth-status" role="status">External actions remain locked. AI drafts require owner review.</p>
+    </form>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark">N</div>
         <div><strong>NEURAL CORE</strong><small>COLORPOPMART</small></div>
       </div>
-      <div class="system-state"><span class="pulse"></span> LOCAL WORKSPACE</div>
+      <div class="system-state"><span class="pulse"></span> OWNER-AUTHENTICATED CLOUD WORKSPACE</div>
       <nav id="navigation">
         <button class="nav-item active" data-page="overview">◈ <span>Command Center</span></button>
         <button class="nav-item" data-page="departments">⌘ <span>Departments</span></button>
@@ -35,7 +49,7 @@
       <header class="topbar">
         <button id="menu-toggle" class="mobile-menu" aria-label="Open navigation">☰</button>
         <div><div class="eyebrow">COLORPOPMART / BUSINESS OPERATIONS</div><h1 id="page-title">Command Center</h1></div>
-        <div class="top-status"><span class="pulse"></span><span>SAFE MODE</span></div>
+        <div class="top-status"><span class="pulse"></span><span>SAFE MODE</span></div><button id="sign-out" class="small-btn" type="button">Sign out</button>
       </header>
       <div id="storage-warning" class="storage-warning" role="status" hidden>Browser storage is unavailable. Changes may not persist after you close this page.</div>
       <section class="page active" id="page-overview">
@@ -143,24 +157,29 @@
         <div class="notice"><strong>Nothing publishes automatically.</strong> Product approval here records a local review request only. Payment capture, refunds, publishing, and purchases remain disabled until secure integrations are built and tested.</div>
       </section>
       <section class="page" id="page-tasks">
-        <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create and track work. Tasks are stored in this browser on this device.</p></div>
+        <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create cloud tasks in Supabase, assign a minion, and run structured Gemini drafts through the secure Edge Function.</p></div>
         <form id="task-form" class="panel task-form">
-          <div class="form-title"><h3>Create a task</h3><span class="tag green">LOCAL TASK</span></div>
+          <div class="form-title"><h3>Create a task</h3><span class="tag green">CLOUD TASK</span></div>
           <label for="task-title">Task title</label>
           <input id="task-title" maxlength="120" required placeholder="e.g. Review product descriptions">
           <div class="form-row">
+            <div><label for="task-agent">Assigned minion</label><select id="task-agent" required><option value="">Loading active minions…</option></select></div>
             <div><label for="task-department">Department</label><select id="task-department"></select></div>
+          </div>
+          <div class="form-row">
             <div><label for="task-priority">Priority</label><select id="task-priority"><option>Normal</option><option>High</option><option>Urgent</option><option>Low</option></select></div>
+            <div><label for="task-deadline">Deadline (optional)</label><input id="task-deadline" type="date"></div>
           </div>
           <label for="task-notes">Task notes (optional)</label>
           <textarea id="task-notes" rows="3" placeholder="What needs to be done?"></textarea>
-          <button class="primary-btn" type="submit">＋ Add to task queue</button>
+          <button class="primary-btn" type="submit">＋ Save cloud task</button>
         </form>
-        <div class="filter-row"><h3>All tasks</h3><select id="task-filter" aria-label="Filter tasks"><option value="All">All statuses</option><option>Open</option><option>In progress</option><option>Needs approval</option><option>Completed</option></select></div>
+        <p id="cloud-message" class="cloud-message" role="status" aria-live="polite"></p>
+        <div class="filter-row"><h3>All tasks</h3><select id="task-filter" aria-label="Filter tasks"><option value="All">All statuses</option><option>Open</option><option>In progress</option><option>Needs approval</option><option>Completed</option><option>Failed</option></select></div>
         <div id="task-list" class="stack-list"></div>
       </section>
       <section class="page" id="page-approvals">
-        <div class="page-intro"><div class="eyebrow">OWNER CONTROL GATE</div><h2>Approval Queue</h2><p>Review requests before any external action. Approving here only records your local decision; it does not publish, send, spend, refund, or change Shopify.</p></div>
+        <div class="page-intro"><div class="eyebrow">OWNER CONTROL GATE</div><h2>Approval Queue</h2><p>Review requests before any external action. Approving an AI draft records your Supabase owner decision only; it does not publish, send, spend, refund, or change Shopify.</p></div>
         <div class="notice"><strong>Owner approval required.</strong> Live actions remain disabled in this version. An approval record is not an executed action.</div>
         <div id="approval-list" class="stack-list"></div>
       </section>
@@ -173,8 +192,8 @@
         <div class="page-intro"><div class="eyebrow">CONFIGURATION</div><h2>System Settings</h2><p>Connection status and workspace controls.</p></div>
         <div class="settings-list">
           <article class="setting-row"><div><strong>Shopify</strong><p>Not connected to this app. No store data is being read.</p></div><span class="tag amber">DISCONNECTED</span></article>
-          <article class="setting-row"><div><strong>AI provider</strong><p>No AI provider configured. No AI requests are being sent.</p></div><span class="tag amber">DISCONNECTED</span></article>
-          <article class="setting-row"><div><strong>Cloud database</strong><p>Tasks are saved only in this browser's local storage.</p></div><span class="tag amber">LOCAL ONLY</span></article>
+          <article class="setting-row"><div><strong>AI provider · Gemini</strong><p id="ai-provider-detail">Checking the authenticated minion endpoint…</p></div><span id="ai-provider-status" class="tag amber">CHECKING</span></article>
+          <article class="setting-row"><div><strong>Cloud database · Supabase</strong><p id="cloud-db-detail">Waiting for owner sign-in.</p></div><span id="cloud-db-status" class="tag amber">NOT CONNECTED</span></article>
           <article class="setting-row"><div><strong>External actions</strong><p>Publishing, customer messages, purchases, refunds, and spending are not enabled.</p></div><span class="tag green">LOCKED</span></article>
         </div>
         <div class="panel danger-zone"><h3>Workspace data</h3><p class="muted">Export a backup or clear locally saved tasks and approval records from this device.</p><div class="button-row"><button id="export-data" class="secondary-btn">Export backup</button><button id="clear-data" class="danger-btn">Clear local data</button></div></div>
@@ -183,6 +202,7 @@
       <footer>NEURAL CORE · COLORPOPMART <span>Independent workspace · Owner-controlled safe mode</span></footer>
     </main>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
