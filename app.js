@@ -346,7 +346,9 @@ function populateAgentSelect(){
   const select=document.getElementById("task-agent");
   if(!select)return;
   const previous=select.value;
-  select.innerHTML='<option value="">Choose an active minion…</option>'+cloudAgents.map(agent=>{
+  const activeMinionKeys=new Set(["market_intelligence","planner_studio","design_director","quality_risk_sentinel","storefront_merchandiser","growth_strategist","revenue_controller","customer_support","pricing_analyst","executive_supervisor"]);
+  const visibleAgents=cloudAgents.filter(agent=>activeMinionKeys.has(agent.agent_key));
+  select.innerHTML='<option value="">Choose an active minion…</option>'+visibleAgents.map(agent=>{
     const label=MINION_LABELS[agent.agent_key]||agent.agent_name;
     return '<option value="'+escapeHTML(agent.agent_key)+'">'+escapeHTML(label)+' — '+escapeHTML(agent.department)+'</option>';
   }).join("");
