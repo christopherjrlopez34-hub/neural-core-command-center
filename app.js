@@ -320,9 +320,134 @@ document.getElementById("factory-products").addEventListener("click",e=>{
   state.approvals.push({id:makeId(),productId:p.id,title:"Product review: "+p.name,department:"Minion Manufacturing",status:"Pending",createdAt:new Date().toISOString()});
   p.status="Awaiting owner review";saveState();render();alert("Review request added. No listing was published.");
 });
+function showCloudMessage(message){
+  const node=document.getElementById("cloud-message");
+  if(node)node.textContent=message||"";
+}
+function showAuthGate(message){
+  const gate=document.getElementById("auth-gate");
+  const shell=document.getElementById("app-shell");
+  if(gate)gate.hidden=false;
+  if(shell)shell.hidden=true;
+  const status=document.getElementById("auth-status");
+  if(status&&message)status.textContent=message;
+}
+function updateConnectionStatus(){
+  const dbStatus=document.getElementById("cloud-db-status");
+  const dbDetail=document.getElementById("cloud-db-detail");
+  const aiStatus=document.getElementById("ai-provider-status");
+  const aiDetail=document.getElementById("ai-provider-detail");
+  if(dbStatus)dbStatus.textContent=currentSession?"CONNECTED":"NOT CONNECTED";
+  if(dbDetail)dbDetail.textContent=currentSession?"Owner session active. Tasks, agent roster and approvals sync with Supabase.":"Waiting for owner sign-in.";
+  if(aiStatus)aiStatus.textContent=aiHealth?.ok?"VERIFIED":"NEEDS SETUP";
+  if(aiDetail)aiDetail.textContent=aiHealth?.message||(aiHealth?.error||"Gemini endpoint health check has not passed.");
+}
+function populateAgentSelect(){
+  const select=document.getElementById("task-agent");
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML='<option value="">Choose an active minion…</option>'+cloudAgents.map(agent=>{
+    const label=MINION_LABELS[agent.agent_key]||agent.agent_name;
+    return '<option value="'+escapeHTML(agent.agent_key)+'">'+escapeHTML(label)+' — '+escapeHTML(agent.department)+'</option>';
+  }).join("");
+  if(previous&&cloudAgents.some(a=>a.agent_key===previous))select.value=previous;
+}
+async function checkAiHealth(){
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session)throw new Error("Owner sign-in required.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/nexus-run-simulated-task",{
+    method:"GET",
+    headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+session.access_token}
+  });
+  const data=await response.json().catch(()=>({error:"AI health endpoint returned an unreadable response."}));
+  aiHealth={...data,ok:response.ok,error:response.ok?null:data.error||("HTTP "+response.status)};
+  updateConnectionStatus();
+  return {response,data};
+}
+async function refreshCloudState(){
+  if(!supabaseClient||!currentSession)return;
+  const [tasksResult,approvalsResult,agentsResult]=await Promise.all([
+    supabaseClient.from("nexus_tasks").select("*").eq("shop_domain",SHOP_DOMAIN).order("created_at",{ascending:false}).limit(100),
+    supabaseClient.from("nexus_approvals").select("*, nexus_tasks!inner(title,department,action_type,owner_user_id)").eq("shop_domain",SHOP_DOMAIN).order("created_at",{ascending:false}).limit(100),
+    supabaseClient.from("nexus_division_agents").select("agent_key,agent_name,role_title,department,mission,is_active,sort_order").eq("is_active",true).order("sort_order")
+  ]);
+  const error=tasksResult.error||approvalsResult.error||agentsResult.error;
+  if(error)throw error;
+  cloudTasks=tasksResult.data||[];
+  cloudApprovals=approvalsResult.data||[];
+  cloudAgents=agentsResult.data||[];
+  populateAgentSelect();
+  updateConnectionStatus();
+  render();
+}
+async function runMinion(taskId){
+  if(!supabaseClient||!currentSession){showCloudMessage("Sign in with the owner account before running minions.");return;}
+  const buttons=[...document.querySelectorAll("[data-cloud-run]")].filter(button=>button.dataset.cloudRun===taskId);
+  buttons.forEach(button=>{button.disabled=true;button.textContent="Running…";});
+  showCloudMessage("Sending the task to its server-side minion persona…");
+  try{
+    const {data,error}=await supabaseClient.functions.invoke("nexus-run-simulated-task",{body:{task_id:taskId}});
+    if(error){
+      let detail=error.message||"Minion run failed.";
+      if(error.context&&typeof error.context.json==="function"){const body=await error.context.json().catch(()=>null);if(body?.error)detail=body.error;}
+      throw new Error(detail);
+    }
+    await refreshCloudState();
+    showCloudMessage(data?.status==="AWAITING_APPROVAL"?"Structured AI result saved and routed to the Owner Approval Airlock. No Shopify action was executed.":data?.message||"Structured AI result saved to the task.");
+  }catch(error){
+    showCloudMessage("Minion run failed: "+(error.message||String(error)));
+    await refreshCloudState().catch(()=>{});
+  }finally{
+    buttons.forEach(button=>{button.disabled=false;button.textContent="▶ Run minion";});
+  }
+}
+async function activateOwnerSession(session){
+  currentSession=session;
+  try{
+    const health=await checkAiHealth();
+    if(health.response.status===401||health.response.status===403){
+      await supabaseClient.auth.signOut();
+      currentSession=null;
+      showAuthGate(health.data.error||"This account is not authorized for the ColorPopMart owner workspace.");
+      return;
+    }
+    await refreshCloudState();
+    document.getElementById("auth-gate").hidden=true;
+    document.getElementById("app-shell").hidden=false;
+    if(!aiHealth.ok)showCloudMessage("Supabase is connected, but the Gemini endpoint is not ready: "+(aiHealth.error||"Check server secrets."));
+  }catch(error){
+    showAuthGate("Could not load the owner workspace: "+(error.message||String(error)));
+  }
+}
+async function initializeCloudBackend(){
+  if(!window.supabase||!window.supabase.createClient){showAuthGate("Supabase client failed to load. Refresh the page and try again.");return;}
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  const form=document.getElementById("auth-form");
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const status=document.getElementById("auth-status");
+    const submit=document.getElementById("auth-submit");
+    submit.disabled=true;status.textContent="Signing in…";
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById("auth-email").value.trim(),password:document.getElementById("auth-password").value});
+    submit.disabled=false;
+    if(error){status.textContent=error.message;return;}
+    await activateOwnerSession(data.session);
+  });
+  document.getElementById("sign-out").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentSession=null;cloudTasks=[];cloudApprovals=[];cloudAgents=[];showAuthGate("You have signed out of the owner workspace.");});
+  document.getElementById("task-agent").addEventListener("change",event=>{
+    const agent=cloudAgents.find(item=>item.agent_key===event.target.value);
+    if(agent)document.getElementById("task-department").value=agent.department;
+  });
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(session)await activateOwnerSession(session);else showAuthGate();
+  supabaseClient.auth.onAuthStateChange((event,nextSession)=>{
+    if(event==="SIGNED_OUT"){currentSession=null;cloudTasks=[];cloudApprovals=[];cloudAgents=[];showAuthGate();}
+  });
+}
 document.getElementById("menu-toggle").addEventListener("click",()=>document.querySelector(".sidebar").classList.toggle("open"));
 renderDepartments();
 render();
+initializeCloudBackend();
 if(!storageAvailable){
   const notice=document.getElementById("storage-warning");
   if(notice) notice.hidden=false;
