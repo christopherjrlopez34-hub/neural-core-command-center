@@ -32,10 +32,20 @@ app.use(helmet({
 }));
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || /^https:\/\/([a-z0-9-]+\\.)?myshopify\\.com$/i.test(origin) ||
-      origin === "https://admin.shopify.com" || process.env.NODE_ENV !== "production") {
-      callback(null, true);
-    } else callback(new Error("Origin not allowed"));
+    if (!origin) return callback(null, true);
+    try {
+      const parsed = new URL(origin);
+      const allowedShopifyOrigin = parsed.protocol === "https:" &&
+        (parsed.hostname === "admin.shopify.com" ||
+          parsed.hostname === "myshopify.com" ||
+          parsed.hostname.endsWith(".myshopify.com"));
+      if (allowedShopifyOrigin || process.env.NODE_ENV !== "production") {
+        return callback(null, true);
+      }
+    } catch {
+      // Reject malformed origins below.
+    }
+    return callback(new Error("Origin not allowed"));
   }
 }));
 app.use(express.json({ limit: "256kb" }));
@@ -45,10 +55,10 @@ app.use(express.static(path.join(process.cwd(), "public")));
 export async function verifyOwner(req: OwnerRequest, res: Response, next: NextFunction) {
   try {
     const authorization = req.headers.authorization || "";
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
-    if (!match) return res.status(401).json({ error: "A valid Supabase bearer token is required." });
-
-    const token = match[1];
+    const token = authorization.toLowerCase().startsWith("bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    if (!token) return res.status(401).json({ error: "A valid Supabase bearer token is required." });
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false }
@@ -91,7 +101,7 @@ app.get("/api/nexus/state", verifyOwner, async (req: OwnerRequest, res: Response
     db.from("nexus_missions").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }),
     db.from("nexus_agent_performance").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("period_start", { ascending: false }).limit(100),
     db.from("nexus_execution_ledger").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("executed_at", { ascending: false }).limit(100),
-    db.from("nexus_audit_logs").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(50)
+    db.from("nexus_audit_logs").select("*").eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(50)
   ]);
   const errors = [tasks.error, approvals.error, agents.error, missions.error, performance.error, ledger.error, audit.error].filter(Boolean);
   if (errors.length) return res.status(503).json({ error: "Could not load command center state.", details: errors.map(e => e!.message) });
@@ -155,28 +165,12 @@ app.post("/api/nexus/approvals/:id/decide", verifyOwner, async (req: OwnerReques
   const parsed = ApprovalDecisionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Decision must be approved or rejected." });
 
-  const { data: approval, error: readError } = await req.db!.from("nexus_approvals")
-    .select("id,task_id,shop_domain,decision,environment,execution_status")
-    .eq("id", req.params.id)
-    .eq("shop_domain", SHOP_DOMAIN)
-    .eq("decision", "PENDING")
-    .eq("environment", "simulation")
-    .maybeSingle();
-  if (readError) return res.status(500).json({ error: readError.message });
-  if (!approval) return res.status(404).json({ error: "Pending approval not found." });
-
-  const { data: updated, error: updateError } = await req.db!.from("nexus_approvals")
-    .update({
-      decision: parsed.data.decision.toUpperCase(),
-      reviewer_note: parsed.data.reviewer_note ?? null
-    })
-    .eq("id", approval.id)
-    .eq("decision", "PENDING")
-    .select("*")
-    .maybeSingle();
-
+  const { data: updated, error: updateError } = await req.db!.rpc("nexus_decide_approval", {
+    p_approval_id: req.params.id,
+    p_decision: parsed.data.decision.toUpperCase(),
+    p_reviewer_note: parsed.data.reviewer_note ?? null
+  });
   if (updateError) return res.status(409).json({ error: updateError.message });
-  if (!updated) return res.status(409).json({ error: "Approval was already decided by another request." });
 
   return res.json({
     approval: updated,
