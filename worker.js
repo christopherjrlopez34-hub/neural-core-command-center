@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 
 const SHOP_TIMEZONE = process.env.SHOPIFY_STORE_TIMEZONE || "America/New_York";
 const SHOPIFY_API_VERSION = process.env.SHOPIFY_API_VERSION || "2025-01";
-let lastBriefingAttemptDate = "";
+let lastBriefingDate = "";
+let lastBriefingAttemptAt = 0;
 
 function dateInTimezone(date = new Date(), timeZone = SHOP_TIMEZONE) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -43,7 +44,7 @@ function readShopifyqlMetric(report, metricName) {
 }
 
 async function shopifyReadOnly(query, variables = {}) {
-  const domain = SHOP_DOMAIN.replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+  const domain = SHOP_DOMAIN.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const token = process.env.SHOPIFY_ADMIN_TOKEN || "";
   if (!token || !domain || domain === "myshopify.com" || token.includes("xxxxx")) {
     throw new Error("Shopify read-only access is not configured. Set SHOPIFY_ADMIN_TOKEN privately in the worker environment.");
@@ -74,6 +75,7 @@ async function collectStoreSnapshot() {
         parseErrors
         tableData { columns { name dataType } rows }
       }
+      shop { currencyCode ianaTimezone }
       products(first: 100, query: "status:active") {
         nodes {
           id
@@ -108,7 +110,7 @@ async function collectStoreSnapshot() {
   return {
     shopDomain: SHOP_DOMAIN,
     timezone: SHOP_TIMEZONE,
-    currency: "USD",
+    currency: data.shop?.currencyCode || "USD",
     snapshotDate: today,
     yesterday: { date: yesterday, orders: yesterdayOrders, totalSales: yesterdaySales },
     monthToDate: { orders: monthOrders, totalSales: monthSales },
@@ -153,13 +155,12 @@ async function updateMissionProgress(snapshot) {
 
 async function runDailyBriefing() {
   const today = dateInTimezone();
-  if (lastBriefingAttemptDate === today) return;
-  lastBriefingAttemptDate = today;
+  if (lastBriefingDate === today) return;
 
   const snapshot = await collectStoreSnapshot();
   const missionsUpdated = await updateMissionProgress(snapshot);
   const { data: agents, error: agentError } = await db.from("nexus_division_agents")
-    .select("agent_key,name,department,is_active")
+    .select("agent_key,agent_name,department,is_active")
     .eq("is_active", true)
     .order("sort_order");
   if (agentError) throw agentError;
@@ -234,16 +235,20 @@ MISSION RECORDS UPDATED: ${missionsUpdated}
       external_side_effects: false
     }
   });
+  lastBriefingDate = today;
   console.log(`Daily briefing created for ${today}: ${created.length} task(s); missions updated: ${missionsUpdated}; Shopify data read-only.`);
 }
 
 async function maybeRunDailyBriefing() {
-  if (localHour() >= Number(process.env.DAILY_BRIEFING_HOUR || 8)) {
-    try {
-      await runDailyBriefing();
-    } catch (error) {
-      console.error("Daily briefing failed:", error);
-    }
+  const retryIntervalMs = 10 * 60 * 1000;
+  if (localHour() < Number(process.env.DAILY_BRIEFING_HOUR || 8) ||
+      lastBriefingDate === dateInTimezone() ||
+      Date.now() - lastBriefingAttemptAt < retryIntervalMs) return;
+  lastBriefingAttemptAt = Date.now();
+  try {
+    await runDailyBriefing();
+  } catch (error) {
+    console.error("Daily briefing failed; will retry in 10 minutes:", error);
   }
 }
 
