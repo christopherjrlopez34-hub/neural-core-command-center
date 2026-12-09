@@ -36,7 +36,7 @@ services:
     runtime: node
     plan: starter
     rootDir: .
-    buildCommand: npm install
+    buildCommand: npm install && npm run build
     startCommand: npm run worker
     envVars:
       - key: NODE_ENV
