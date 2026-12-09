@@ -1,5 +1,252 @@
 import "dotenv/config";
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
+
+const SHOP_TIMEZONE = process.env.SHOPIFY_STORE_TIMEZONE || "America/New_York";
+const SHOPIFY_API_VERSION = process.env.SHOPIFY_API_VERSION || "2025-01";
+let lastBriefingAttemptDate = "";
+
+function dateInTimezone(date = new Date(), timeZone = SHOP_TIMEZONE) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function localHour(date = new Date(), timeZone = SHOP_TIMEZONE) {
+  return Number(new Intl.DateTimeFormat("en-US", {
+    timeZone, hour: "2-digit", hourCycle: "h23"
+  }).format(date));
+}
+
+function shiftDate(isoDate, days) {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function readShopifyqlMetric(report, metricName) {
+  if (!report || (report.parseErrors || []).length) {
+    throw new Error(`ShopifyQL report failed: ${(report?.parseErrors || []).join("; ") || "No response"}`);
+  }
+  const columns = report.tableData?.columns || [];
+  const rows = report.tableData?.rows || [];
+  if (!rows.length) return 0;
+  const index = columns.findIndex(column => String(column.name).toLowerCase() === metricName.toLowerCase());
+  if (index < 0) throw new Error(`ShopifyQL metric missing: ${metricName}`);
+  const row = rows[0];
+  const value = Array.isArray(row) ? row[index] : row?.[metricName] ?? row?.[columns[index].name];
+  const numeric = Number(value ?? 0);
+  if (!Number.isFinite(numeric)) throw new Error(`ShopifyQL returned a non-numeric ${metricName}`);
+  return numeric;
+}
+
+async function shopifyReadOnly(query, variables = {}) {
+  const domain = SHOP_DOMAIN.replace(/^https?:\\/\\//i, "").replace(/\\/+$/, "");
+  const token = process.env.SHOPIFY_ADMIN_TOKEN || "";
+  if (!token || !domain || domain === "myshopify.com" || token.includes("xxxxx")) {
+    throw new Error("Shopify read-only access is not configured. Set SHOPIFY_ADMIN_TOKEN privately in the worker environment.");
+  }
+  const response = await fetch(`https://${domain}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": token },
+    body: JSON.stringify({ query, variables })
+  });
+  if (!response.ok) throw new Error(`Shopify read-only GraphQL returned HTTP ${response.status}`);
+  const body = await response.json();
+  if (body.errors?.length) throw new Error(`Shopify GraphQL error: ${JSON.stringify(body.errors).slice(0, 1500)}`);
+  return body.data;
+}
+
+async function collectStoreSnapshot() {
+  const today = dateInTimezone();
+  const yesterday = shiftDate(today, -1);
+  const salesQuery = `FROM sales SHOW orders, total_sales SINCE '${yesterday}' UNTIL '${yesterday}'`;
+  const monthQuery = `FROM sales SHOW orders, total_sales SINCE '${today.slice(0, 8)}01' UNTIL '${today}'`;
+  const query = `
+    query ColorPopMartDailyBriefing($yesterday: String!, $monthToDate: String!) {
+      yesterday: shopifyqlQuery(query: $yesterday) {
+        parseErrors
+        tableData { columns { name dataType } rows }
+      }
+      monthToDate: shopifyqlQuery(query: $monthToDate) {
+        parseErrors
+        tableData { columns { name dataType } rows }
+      }
+      products(first: 100, query: "status:active") {
+        nodes {
+          id
+          title
+          variants(first: 50) {
+            nodes { id sku inventoryQuantity }
+          }
+        }
+        pageInfo { hasNextPage }
+      }
+    }
+  `;
+  const data = await shopifyReadOnly(query, { yesterday: salesQuery, monthToDate: monthQuery });
+  const yesterdayOrders = readShopifyqlMetric(data.yesterday, "orders");
+  const yesterdaySales = readShopifyqlMetric(data.yesterday, "total_sales");
+  const monthOrders = readShopifyqlMetric(data.monthToDate, "orders");
+  const monthSales = readShopifyqlMetric(data.monthToDate, "total_sales");
+  const lowInventory = [];
+  for (const product of data.products?.nodes || []) {
+    for (const variant of product.variants?.nodes || []) {
+      if (Number.isFinite(variant.inventoryQuantity) && variant.inventoryQuantity <= 5) {
+        lowInventory.push({
+          product: product.title,
+          sku: variant.sku || null,
+          availableQuantity: variant.inventoryQuantity,
+          productId: product.id,
+          variantId: variant.id
+        });
+      }
+    }
+  }
+  return {
+    shopDomain: SHOP_DOMAIN,
+    timezone: SHOP_TIMEZONE,
+    currency: "USD",
+    snapshotDate: today,
+    yesterday: { date: yesterday, orders: yesterdayOrders, totalSales: yesterdaySales },
+    monthToDate: { orders: monthOrders, totalSales: monthSales },
+    lowInventory,
+    inventoryCoverage: data.products?.pageInfo?.hasNextPage ? "first_100_active_products_only" : "all_active_products_returned"
+  };
+}
+
+async function updateMissionProgress(snapshot) {
+  const today = snapshot.snapshotDate;
+  const { data: missions, error } = await db.from("nexus_missions")
+    .select("id,title,metric,unit,target,start_date,end_date")
+    .eq("owner_user_id", OWNER_USER_ID)
+    .eq("shop_domain", SHOP_DOMAIN)
+    .lte("start_date", today)
+    .gte("end_date", today);
+  if (error) throw error;
+  for (const mission of missions || []) {
+    const metric = String(mission.unit || mission.metric || "").toUpperCase();
+    const currentValue = metric === "USD"
+      ? snapshot.monthToDate.totalSales
+      : snapshot.monthToDate.orders;
+    const target = Number(mission.target);
+    const start = new Date(`${mission.start_date}T00:00:00Z`);
+    const end = new Date(`${mission.end_date}T00:00:00Z`);
+    const now = new Date(`${today}T12:00:00Z`);
+    const totalDays = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((now - start) / 86400000) + 1));
+    const expected = target * (elapsedDays / totalDays);
+    const pacing = currentValue >= target ? "COMPLETED"
+      : currentValue >= expected ? "ON_TRACK"
+      : currentValue >= expected * 0.8 ? "AT_RISK" : "BEHIND";
+    const { error: updateError } = await db.from("nexus_missions").update({
+      current_value: currentValue,
+      pacing_status: pacing,
+      source_snapshot: { source: "shopify_shopifyql", snapshot_date: today, value: currentValue, currency: "USD" }
+    }).eq("id", mission.id).eq("owner_user_id", OWNER_USER_ID).eq("shop_domain", SHOP_DOMAIN);
+    if (updateError) throw updateError;
+  }
+  return missions?.length || 0;
+}
+
+async function runDailyBriefing() {
+  const today = dateInTimezone();
+  if (lastBriefingAttemptDate === today) return;
+  lastBriefingAttemptDate = today;
+
+  const snapshot = await collectStoreSnapshot();
+  const missionsUpdated = await updateMissionProgress(snapshot);
+  const { data: agents, error: agentError } = await db.from("nexus_division_agents")
+    .select("agent_key,name,department,is_active")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (agentError) throw agentError;
+
+  const generated = await generateGeminiJson(`
+You are the planning engine for ColorPopMart. Create exactly three useful, specific operational task proposals using only the verified store snapshot and active agent roster below.
+Do not invent customer behavior, abandoned checkouts, ad performance, orders, revenue, costs, or inventory.
+If evidence is insufficient for a specific action, create a task to investigate or verify rather than asserting a fact.
+Never propose spending, sending messages, publishing, changing prices, discounts, product status, or stock automatically.
+Every proposal requires owner approval before any external action.
+Return JSON only: {"tasks":[{"title":"...","department":"Sales|Deals|Marketing|Customer Service|Operations|Back Office|Intelligence","action_type":"...","priority":"LOW|NORMAL|HIGH|CRITICAL","agent_key":"existing agent_key or null","notes":"cite the snapshot facts that triggered this task","estimated_revenue_impact":null,"trigger_source":"daily_morning_briefing","payload":{}}]}.
+Keep titles concrete and notes factual. estimated_revenue_impact must be null unless the snapshot supports a defensible numeric estimate.
+SNAPSHOT: ${JSON.stringify(snapshot)}
+ACTIVE AGENTS: ${JSON.stringify(agents)}
+MISSION RECORDS UPDATED: ${missionsUpdated}
+`);
+
+  if (!Array.isArray(generated.tasks) || generated.tasks.length !== 3) {
+    throw new Error("Gemini daily briefing must return exactly three task proposals.");
+  }
+
+  const validAgentKeys = new Set((agents || []).map(agent => agent.agent_key));
+  const created = [];
+  for (let index = 0; index < generated.tasks.length; index += 1) {
+    const task = generated.tasks[index];
+    if (typeof task.title !== "string" || task.title.trim().length < 8) continue;
+    const department = ["Sales", "Deals", "Marketing", "Customer Service", "Operations", "Back Office", "Intelligence"].includes(task.department)
+      ? task.department : "Intelligence";
+    const priority = ["LOW", "NORMAL", "HIGH", "CRITICAL"].includes(task.priority) ? task.priority : "NORMAL";
+    const agentKey = validAgentKeys.has(task.agent_key) ? task.agent_key : null;
+    const idempotencyKey = createHash("sha256")
+      .update(`colorpopmart-daily-briefing:${today}:${index}`)
+      .digest("hex");
+    const { data: taskId, error: taskError } = await db.rpc("nexus_create_operational_task", {
+      p_department: department,
+      p_action_type: String(task.action_type || "daily_briefing_review").slice(0, 120),
+      p_title: task.title.trim().slice(0, 200),
+      p_notes: String(task.notes || "Generated from verified Shopify daily briefing data.").slice(0, 6000),
+      p_priority: priority,
+      p_agent_key: agentKey,
+      p_mission_id: null,
+      p_trigger_source: "daily_morning_briefing",
+      p_due_at: null,
+      p_estimated_revenue_impact: Number.isFinite(Number(task.estimated_revenue_impact)) && task.estimated_revenue_impact !== null
+        ? Number(task.estimated_revenue_impact) : null,
+      p_payload: {
+        ...(task.payload && typeof task.payload === "object" ? task.payload : {}),
+        briefing_date: today,
+        source_snapshot: snapshot,
+        external_mutations_allowed: false,
+        requires_owner_approval: true
+      },
+      p_idempotency_key: idempotencyKey
+    });
+    if (taskError) throw taskError;
+    created.push(taskId);
+  }
+
+  await db.from("nexus_audit_logs").insert({
+    shop_domain: SHOP_DOMAIN,
+    actor: workerId,
+    event_type: "DAILY_BRIEFING_CREATED",
+    mode: "SIMULATED",
+    details: {
+      briefing_date: today,
+      timezone: SHOP_TIMEZONE,
+      task_ids: created,
+      missions_updated: missionsUpdated,
+      snapshot,
+      provider: "google-gemini",
+      model: getGeminiModel(),
+      external_side_effects: false
+    }
+  });
+  console.log(`Daily briefing created for ${today}: ${created.length} task(s); missions updated: ${missionsUpdated}; Shopify data read-only.`);
+}
+
+async function maybeRunDailyBriefing() {
+  if (localHour() >= Number(process.env.DAILY_BRIEFING_HOUR || 8)) {
+    try {
+      await runDailyBriefing();
+    } catch (error) {
+      console.error("Daily briefing failed:", error);
+    }
+  }
+}
+
 import { generateGeminiJson, getGeminiModel } from "./dist/gemini.js";
 
 for (const key of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "OWNER_USER_ID", "GEMINI_API_KEY"]) {
@@ -181,6 +428,7 @@ async function main() {
   console.log(`ColorPopMart Gemini worker online: ${workerId}; store=${SHOP_DOMAIN}; owner-scoped; environment=simulation; model=${getGeminiModel()}`);
   do {
     try { await poll(); } catch (error) { console.error("Worker poll failed:", error); }
+    await maybeRunDailyBriefing();
     if (process.env.WORKER_ONCE === "true") break;
     await new Promise(resolve => setTimeout(resolve, pollMs));
   } while (true);
