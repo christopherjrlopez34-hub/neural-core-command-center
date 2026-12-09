@@ -6,9 +6,24 @@ const DEPARTMENTS = [
   ["Operations","⌘","Store operations, fulfillment planning, and process control."],
   ["Back Office","▤","Administration, finance organization, and record keeping."],
   ["Intelligence","◎","Research, reporting, and business insights."],
+  ["Product Studio","▣","Digital product concepts, planner production and specifications."],
+  ["Content","✎","Editorial assets, planner copy and customer response drafts."],
+  ["Creative","✧","Visual design, packaging and brand systems."],
+  ["Finance","$","Verified costs, pricing and margin analysis."],
+  ["Storefront","▤","Product listings, merchandising and SEO drafts."],
+  ["Quality","✓","Quality assurance, rights and compliance checks."],
   ["Minion Manufacturing","⚙","Digital product factory, game apps, software tools, and production workflows."]
 ];
-const STORAGE_KEY = "neural-core-colorpopmart-v1"; // Local-only storage; not a cloud database.
+const STORAGE_KEY = "neural-core-colorpopmart-v1"; // Product preferences remain local; tasks and approvals sync to Supabase.
+const SUPABASE_URL = "https://lydpyjdvvxdortbbfgky.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YyeCKw1sxlqBwzofSTrG2A_m8dQAjp4";
+const SHOP_DOMAIN = "colorpopmart2.myshopify.com";
+let supabaseClient = null;
+let currentSession = null;
+let cloudTasks = [];
+let cloudApprovals = [];
+let cloudAgents = [];
+let aiHealth = { ok: false, message: "Not checked" };
 const FACTORY_AGENTS = [
 ["Product Research Minion","Research","Find product opportunities and competitor patterns."],
 ["Planner Content Minion","Content","Draft planner worksheets and instructions."],
@@ -21,6 +36,21 @@ const FACTORY_AGENTS = [
 ["Finance Minion","Finance","Reconcile verified fees, refunds, and proceeds."],
 ["Executive Supervisor Minion","Executive","Coordinate work and prepare owner reports."]
 ];
+const MINION_LABELS = {
+  market_intelligence: "Product Research Minion",
+  product_architect: "Product Strategy Minion",
+  planner_studio: "Planner Content Minion",
+  editorial_foundry: "Editorial Content Minion",
+  design_director: "Product Design Minion",
+  pricing_analyst: "Finance Minion",
+  storefront_merchandiser: "Product Listing Minion",
+  growth_strategist: "Marketing Minion",
+  revenue_controller: "Sales Monitoring Minion",
+  quality_risk_sentinel: "Quality Assurance Minion",
+  customer_support: "Customer Support Minion",
+  executive_supervisor: "Executive Supervisor Minion"
+};
+const TASK_DEPARTMENTS = DEPARTMENTS.filter(([name]) => name !== "Minion Manufacturing");
 const FACTORY_PRODUCTS = [
 {id:"MM-001",name:"AI Business Command Planner — 2027 Edition",sku:"MM-PLN-2027",description:"A 30-page business planning workbook for goals, operations, product development, marketing, sales, and monthly reviews.",price:19.99,discountPrice:null,status:"Draft",cost:null,kind:"Flagship planner",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
 {id:"MM-002",name:"Business Money Tracker",sku:"MM-MNY-001",description:"A future revenue, expense, payout, and cash review tracker.",price:9.99,discountPrice:null,status:"Planned",cost:null,kind:"Finance tracker",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
@@ -87,41 +117,62 @@ function renderDepartments(){
     </article>`).join("");
   document.getElementById("overview-departments").innerHTML=html;
   document.getElementById("all-departments").innerHTML=html;
-  document.getElementById("task-department").innerHTML=DEPARTMENTS.map(d=>`<option>${d[0]}</option>`).join("");
+  document.getElementById("task-department").innerHTML=TASK_DEPARTMENTS.map(d=>`<option>${d[0]}</option>`).join("");
+}
+function cloudTaskStatus(task){
+  const approval=cloudApprovals.find(a=>a.task_id===task.id);
+  if(task.status==="AWAITING_APPROVAL" && approval?.decision==="APPROVED") return "Owner approved draft";
+  if(task.status==="AWAITING_APPROVAL" && approval?.decision==="REJECTED") return "Owner rejected draft";
+  return ({SIMULATED:"Open",PLANNING:"In progress",AWAITING_APPROVAL:"Needs approval",SUCCEEDED:"Completed",BLOCKED_REVIEW:"Needs approval",FAILED:"Failed"})[task.status] || task.status;
 }
 function renderTasks(){
   const filter=document.getElementById("task-filter").value;
-  const tasks=state.tasks.filter(t=>filter==="All"||t.status===filter).slice().reverse();
-  document.getElementById("task-list").innerHTML=tasks.length ? tasks.map(t=>`
-    <article class="task-item">
-      <div class="task-main">
-        <strong>${escapeHTML(t.title)}</strong>
-        <div class="task-meta">${escapeHTML(t.department)} · ${escapeHTML(t.priority)} priority · ${new Date(t.createdAt).toLocaleString()}</div>
-        ${t.notes?`<div class="task-meta">${escapeHTML(t.notes)}</div>`:""}
-        <div class="task-meta">Status: ${escapeHTML(t.status)}</div>
-      </div>
-      <div class="task-actions">
-        ${t.status!=="Completed"?`<button class="small-btn" data-task-action="progress" data-id="${t.id}">${t.status==="Open"?"Start":"Reopen"}</button><button class="small-btn" data-task-action="approval" data-id="${t.id}">Request approval</button><button class="small-btn" data-task-action="complete" data-id="${t.id}">Complete</button>`:""}
-        <button class="small-btn" data-task-action="delete" data-id="${t.id}">Delete</button>
-      </div>
-    </article>`).join("") : `<div class="empty-state">No tasks in this view. Add a task above to begin.</div>`;
-  const open=state.tasks.filter(t=>t.status==="Open"||t.status==="In progress").length;
-  const waiting=state.approvals.filter(a=>a.status==="Pending").length;
+  const localRows=state.tasks.map(t=>({...t,isCloud:false,viewStatus:t.status,createdAt:t.createdAt}));
+  const remoteRows=cloudTasks.map(t=>({...t,isCloud:true,viewStatus:cloudTaskStatus(t),createdAt:t.created_at}));
+  const allTasks=[...localRows,...remoteRows].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+  const tasks=allTasks.filter(t=>filter==="All"||t.viewStatus===filter||t.status===filter);
+  document.getElementById("task-list").innerHTML=tasks.length?tasks.map(t=>{
+    const date=new Date(t.createdAt||t.created_at||Date.now()).toLocaleString();
+    const result=t.quality_report?.result || t.quality_report || null;
+    const resultText=result?JSON.stringify(result,null,2):"";
+    const resultMarkup=resultText?'<details class="task-result"><summary>Open saved AI result</summary><pre>'+escapeHTML(resultText)+'</pre></details>':"";
+    const notes=t.notes||"";
+    const actions=t.isCloud?
+      (t.status==="SIMULATED"?'<button class="small-btn primary-btn" data-cloud-run="'+escapeHTML(t.id)+'">▶ Run minion</button>':
+       t.status==="AWAITING_APPROVAL"?'<span class="status-pill">Owner approval pending</span>':
+       t.status==="PLANNING"?'<span class="status-pill">Minion running</span>':
+       '<span class="status-pill">'+escapeHTML(t.viewStatus)+'</span>'):
+      (t.status!=="Completed"?'<button class="small-btn" data-task-action="progress" data-id="'+t.id+'">'+(t.status==="Open"?"Start":"Reopen")+'</button><button class="small-btn" data-task-action="approval" data-id="'+t.id+'">Request approval</button><button class="small-btn" data-task-action="complete" data-id="'+t.id+'">Complete</button>':"")+
+      '<button class="small-btn" data-task-action="delete" data-id="'+t.id+'">Delete</button>');
+    return '<article class="task-item"><div class="task-main"><strong>'+escapeHTML(t.title)+'</strong><div class="task-meta">'+escapeHTML(t.department)+' · '+escapeHTML(t.priority||"NORMAL")+' priority · '+escapeHTML(date)+'</div>'+(notes?'<div class="task-meta">'+escapeHTML(notes)+'</div>':"")+'<div class="task-meta">Status: '+escapeHTML(t.viewStatus||t.status)+''+(t.isCloud&&t.agent_key?' · '+escapeHTML(MINION_LABELS[t.agent_key]||t.agent_key):"")+'</div>'+resultMarkup+'</div><div class="task-actions">'+actions+'</div></article>';
+  }).join(""):'<div class="empty-state">No tasks in this view. Create a cloud task and assign a minion to begin.</div>';
+  const open=allTasks.filter(t=>["Open","In progress"].includes(t.viewStatus)).length;
+  const waiting=allTasks.filter(t=>t.viewStatus==="Needs approval").length;
+  const complete=allTasks.filter(t=>t.viewStatus==="Completed").length;
   document.getElementById("stat-open").textContent=open;
   document.getElementById("stat-approval").textContent=waiting;
-  document.getElementById("stat-complete").textContent=state.tasks.filter(t=>t.status==="Completed").length;
+  document.getElementById("stat-complete").textContent=complete;
   document.getElementById("task-count").textContent=open;
   document.getElementById("approval-count").textContent=waiting;
-  const recent=state.tasks.slice(-4).reverse();
-  document.getElementById("recent-tasks").innerHTML=recent.length?recent.map(t=>`<div class="recent-item"><strong>${escapeHTML(t.title)}</strong><div class="task-meta">${escapeHTML(t.department)} · ${escapeHTML(t.status)}</div></div>`).join(""):`<div class="empty-state">No tasks yet. Create your first task to get started.</div>`;
+  const recent=allTasks.slice(0,4);
+  document.getElementById("recent-tasks").innerHTML=recent.length?recent.map(t=>'<div class="recent-item"><strong>'+escapeHTML(t.title)+'</strong><div class="task-meta">'+escapeHTML(t.department)+' · '+escapeHTML(t.viewStatus||t.status)+'</div></div>').join(""):'<div class="empty-state">No tasks yet. Create your first task to get started.</div>';
 }
 function renderApprovals(){
-  const items=state.approvals.slice().reverse();
-  document.getElementById("approval-list").innerHTML=items.length?items.map(a=>`
-    <article class="approval-item">
-      <div class="task-main"><strong>${escapeHTML(a.title)}</strong><div class="task-meta">${escapeHTML(a.department)} · Requested ${new Date(a.createdAt).toLocaleString()}</div><div class="task-meta">${escapeHTML(a.status)}${a.decisionAt?" · "+new Date(a.decisionAt).toLocaleString():""}</div></div>
-      <div class="task-actions">${a.status==="Pending"?`<button class="small-btn" data-approval-action="approve" data-id="${a.id}">Record approval</button><button class="small-btn" data-approval-action="reject" data-id="${a.id}">Reject</button>`:"<span class='status-pill'>"+escapeHTML(a.status)+"</span>"}</div>
-    </article>`).join(""):`<div class="empty-state">No approval requests. When a task needs owner review, it will appear here.</div>`;
+  const localItems=state.approvals.map(a=>({...a,isCloud:false}));
+  const remoteItems=cloudApprovals.map(a=>{
+    const diff=a.proposed_diff||{};
+    const task=a.nexus_tasks||{};
+    const result=diff.payload?.result||diff.proposal||{};
+    return {id:a.id,isCloud:true,title:diff.title||task.title||"AI draft review",department:diff.department||task.department||"AI",status:a.decision==="PENDING"?"Pending":a.decision==="APPROVED"?"Approved":"Rejected",createdAt:a.created_at,risk:a.risk_level,result,approvalReason:result.approval_reason};
+  });
+  const items=[...localItems,...remoteItems].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+  document.getElementById("approval-list").innerHTML=items.length?items.map(a=>{
+    const summary=a.result?.summary?'<div class="task-meta">'+escapeHTML(a.result.summary)+'</div>':"";
+    const reason=a.approvalReason?'<div class="task-meta">Approval reason: '+escapeHTML(a.approvalReason)+'</div>':"";
+    const date=new Date(a.createdAt||Date.now()).toLocaleString();
+    const actions=a.isCloud?(a.status==="Pending"?'<button class="small-btn" data-cloud-approval-action="approve" data-id="'+a.id+'">Approve draft</button><button class="small-btn" data-cloud-approval-action="reject" data-id="'+a.id+'">Reject draft</button>':'<span class="status-pill">'+escapeHTML(a.status)+' · review only</span>'):(a.status==="Pending"?'<button class="small-btn" data-approval-action="approve" data-id="'+a.id+'">Record approval</button><button class="small-btn" data-approval-action="reject" data-id="'+a.id+'">Reject</button>':'<span class="status-pill">'+escapeHTML(a.status)+'</span>');
+    return '<article class="approval-item"><div class="task-main"><strong>'+escapeHTML(a.title)+'</strong><div class="task-meta">'+escapeHTML(a.department)+' · Requested '+escapeHTML(date)+'</div><div class="task-meta">'+escapeHTML(a.status)+''+(a.risk?' · Risk '+escapeHTML(a.risk):"")+'</div>'+summary+reason+'</div><div class="task-actions">'+actions+'</div></article>';
+  }).join(""):'<div class="empty-state">No approval requests. Gated AI drafts will appear here for owner review.</div>';
 }
 function renderManufacturing(){
   const m=state.manufacturing;
@@ -145,55 +196,72 @@ function render(){
   renderApprovals();
   renderManufacturing();
 }
-document.getElementById("task-form").addEventListener("submit",e=>{
+document.getElementById("task-form").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(!supabaseClient||!currentSession){showCloudMessage("Sign in with the owner account before creating cloud tasks.");return;}
   const title=document.getElementById("task-title").value.trim();
-  if(!title) return;
-  const department=document.getElementById("task-department").value;
-  const duplicate=state.tasks.some(t=>t.title.trim().toLowerCase()===title.toLowerCase() && t.department===department && t.status!=="Completed");
-  if(duplicate){ alert("An active task with this title already exists in that department."); return; }
-  state.tasks.push({
-    id:makeId(), title,
-    department,
-    priority:document.getElementById("task-priority").value,
-    notes:document.getElementById("task-notes").value.trim(),
-    status:"Open", createdAt:new Date().toISOString()
+  const agentKey=document.getElementById("task-agent").value;
+  const agent=cloudAgents.find(a=>a.agent_key===agentKey);
+  if(!title||!agent){showCloudMessage("Choose a task title and an active minion.");return;}
+  const duplicate=cloudTasks.some(t=>t.title.trim().toLowerCase()===title.toLowerCase()&&t.agent_key===agentKey&&!["SUCCEEDED","BLOCKED_REVIEW","FAILED"].includes(t.status));
+  if(duplicate){showCloudMessage("An active task with this title is already assigned to that minion.");return;}
+  const priorityMap={Low:"LOW",Normal:"NORMAL",High:"HIGH",Urgent:"CRITICAL"};
+  const dueValue=document.getElementById("task-deadline").value;
+  const idempotencyKey="dashboard-manual:"+currentSession.user.id+":"+(crypto.randomUUID?crypto.randomUUID():makeId());
+  const notes=document.getElementById("task-notes").value.trim();
+  const payload={source:"neural_core_command_center",minion_name:MINION_LABELS[agentKey]||agent.agent_name,context:{store:"ColorPopMart",platform:"Shopify",department:agent.department,notes}};
+  const {data,error}=await supabaseClient.rpc("nexus_create_operational_task",{
+    p_department:agent.department,p_action_type:"MINION_WORK_DRAFT",p_title:title,p_notes:notes,
+    p_priority:priorityMap[document.getElementById("task-priority").value]||"NORMAL",
+    p_agent_key:agentKey,p_mission_id:null,p_trigger_source:"dashboard_manual",
+    p_due_at:dueValue?new Date(dueValue+"T23:59:59").toISOString():null,
+    p_estimated_revenue_impact:null,p_payload:payload,p_idempotency_key:idempotencyKey
   });
-  saveState();
+  if(error){showCloudMessage("Could not save task: "+error.message);return;}
   e.target.reset();
-  render();
+  await refreshCloudState();
+  showCloudMessage("Cloud task saved. Press Run minion to generate its structured AI deliverable. No external action will be taken.");
   document.getElementById("task-title").focus();
 });
 document.getElementById("task-filter").addEventListener("change",renderTasks);
+document.getElementById("task-filter").addEventListener("change",renderTasks);
 document.getElementById("task-list").addEventListener("click",e=>{
+  const cloudRun=e.target.closest("[data-cloud-run]");
+  if(cloudRun){runMinion(cloudRun.dataset.cloudRun);return;}
   const btn=e.target.closest("[data-task-action]");
-  if(!btn) return;
+  if(!btn)return;
   const task=state.tasks.find(t=>t.id===btn.dataset.id);
-  if(!task) return;
-  if(btn.dataset.taskAction==="progress") task.status=task.status==="Open"?"In progress":"Open";
-  if(btn.dataset.taskAction==="complete") task.status="Completed";
-  if(btn.dataset.taskAction==="delete"){
-    if(!confirm("Delete this task from this device?")) return;
-    state.tasks=state.tasks.filter(t=>t.id!==task.id);
-  }
+  if(!task)return;
+  if(btn.dataset.taskAction==="progress")task.status=task.status==="Open"?"In progress":"Open";
+  if(btn.dataset.taskAction==="complete")task.status="Completed";
+  if(btn.dataset.taskAction==="delete"){if(!confirm("Delete this local task from this device?"))return;state.tasks=state.tasks.filter(t=>t.id!==task.id);}
   if(btn.dataset.taskAction==="approval"){
     const existing=state.approvals.some(a=>a.taskId===task.id&&a.status==="Pending");
-    if(existing){alert("This task already has a pending approval request.");return;}
+    if(existing){alert("This task already has a pending local approval request.");return;}
     state.approvals.push({id:makeId(),taskId:task.id,title:task.title,department:task.department,status:"Pending",createdAt:new Date().toISOString()});
     task.status="Needs approval";
   }
   saveState();render();
 });
-document.getElementById("approval-list").addEventListener("click",e=>{
+document.getElementById("approval-list").addEventListener("click",async e=>{
+  const cloudBtn=e.target.closest("[data-cloud-approval-action]");
+  if(cloudBtn){
+    if(!supabaseClient){showCloudMessage("Owner sign-in is required to review this draft.");return;}
+    const decision=cloudBtn.dataset.cloudApprovalAction==="approve"?"APPROVED":"REJECTED";
+    const {error}=await supabaseClient.rpc("nexus_decide_approval",{p_approval_id:cloudBtn.dataset.id,p_decision:decision,p_reviewer_note:"Reviewed in ColorPopMart Command Center. No external action authorized."});
+    if(error){showCloudMessage("Approval decision failed: "+error.message);return;}
+    await refreshCloudState();
+    showCloudMessage(decision==="APPROVED"?"AI draft approved for review. This records your decision only; it does not publish or execute a Shopify change.":"AI draft rejected. No external action was performed.");
+    return;
+  }
   const btn=e.target.closest("[data-approval-action]");
-  if(!btn) return;
+  if(!btn)return;
   const approval=state.approvals.find(a=>a.id===btn.dataset.id);
-  if(!approval||approval.status!=="Pending") return;
+  if(!approval||approval.status!=="Pending")return;
   approval.status=btn.dataset.approvalAction==="approve"?"Approved locally":"Rejected";
   approval.decisionAt=new Date().toISOString();
-  // This records an owner decision only; it does not execute an external action.
   const task=state.tasks.find(t=>t.id===approval.taskId);
-  if(task) task.status="Open";
+  if(task)task.status="Open";
   if(approval.productId){const product=state.manufacturing.products.find(p=>p.id===approval.productId);if(product)product.status=approval.status==="Approved locally"?"Approved draft — not published":"Review rejected";}
   saveState();render();
 });
