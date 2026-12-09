@@ -265,7 +265,7 @@ Deno.serve(async (req: Request) => {
   if (rateLimitError) return reply(503, { error: "Could not verify AI rate limit. Try again shortly." });
   if ((recentRuns ?? 0) >= 5) return reply(429, { error: "AI run limit reached: wait one minute before running another minion task." });
   const { data: task, error: readError } = await admin.from("nexus_tasks")
-    .select("id,owner_user_id,shop_domain,department,agent_key,action_type,mode,status,requires_approval,payload,quality_report")
+    .select("id,owner_user_id,shop_domain,department,agent_key,action_type,title,notes,priority,due_at,mode,status,requires_approval,payload,quality_report")
     .eq("id", taskId).eq("owner_user_id", ownerId).maybeSingle();
   if (readError) return reply(500, { error: "Unable to read the authorized task." });
   if (!task) return reply(404, { error: "Task not found for this signed-in owner." });
@@ -286,8 +286,8 @@ Deno.serve(async (req: Request) => {
     agent = data;
   }
 
-  const title = redactPersonalData(safeText(payload.title || payload.task_title || payload.name || task.action_type, 180));
-  const description = redactPersonalData(safeText(payload.description));
+  const title = redactPersonalData(safeText(payload.title || payload.task_title || payload.name || task.title || task.action_type, 180));
+  const description = redactPersonalData(safeText(payload.description || task.notes || payload.context?.notes));
   const agentName = redactPersonalData(safeText(agent?.agent_name || payload.assigned_agent_name || agentKey || "ColorPopMart Agent", 120));
   const roleTitle = redactPersonalData(safeText(agent?.role_title || task.department, 160));
   const actionType = redactPersonalData(safeText(task.action_type, 180));
