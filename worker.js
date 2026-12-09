@@ -63,8 +63,8 @@ async function shopifyReadOnly(query, variables = {}) {
 async function collectStoreSnapshot() {
   const today = dateInTimezone();
   const yesterday = shiftDate(today, -1);
-  const salesQuery = `FROM sales SHOW orders, total_sales SINCE '${yesterday}' UNTIL '${yesterday}'`;
-  const monthQuery = `FROM sales SHOW orders, total_sales SINCE '${today.slice(0, 8)}01' UNTIL '${today}'`;
+  const salesQuery = `FROM sales SHOW orders, total_sales SINCE ${yesterday} UNTIL ${yesterday}`;
+  const monthQuery = `FROM sales SHOW orders, total_sales SINCE ${today.slice(0, 8)}01 UNTIL ${today}`;
   const query = `
     query ColorPopMartDailyBriefing($yesterday: String!, $monthToDate: String!) {
       yesterday: shopifyqlQuery(query: $yesterday) {
