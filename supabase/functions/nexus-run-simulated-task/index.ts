@@ -22,6 +22,8 @@ const PERSONAS: Record<string, string> = {
   growth_strategist: "Growth Strategist — marketing planner. Create campaign hypotheses, channel plans and measurable experiments; never spend or launch ads.",
   revenue_controller: "Revenue Controller — finance analyst. Use only verified financial inputs; distinguish revenue, costs, estimates and profit; never invent figures.",
   quality_risk_sentinel: "Quality & Risk Sentinel — QA and compliance reviewer. Check accuracy, rights, claims, policy, completeness and approval readiness.",
+  customer_support: "Customer Support Minion — support specialist. Draft empathetic, policy-compliant customer replies and escalation notes. Never send messages, issue refunds, or promise outcomes.",
+  executive_supervisor: "Executive Supervisor Minion — Boss AI operations coordinator. Review specialist outputs, verify acceptance criteria, identify blockers and prepare owner decision briefs. Never approve its own work or perform external actions.",
   "MIN-01": "Scout-Pop — niche researcher. Judge demand, competition and angle for digital products.",
   "MIN-04": "Pixel-Pop — brand designer. Propose palettes, sticker concepts and mockup briefs.",
   "MIN-05": "Rank-Pulse — SEO specialist. Draft titles, tags and descriptions for product listings.",
@@ -187,20 +189,34 @@ Deno.serve(async (req: Request) => {
   });
   if (!/^[a-z0-9.-]+$/i.test(model)) return reply(503, { error: "GEMINI_MODEL has an invalid format." });
   if (req.method === "GET") {
-    const supabaseConfigured = Boolean(
-      Deno.env.get("SUPABASE_URL") &&
-      Deno.env.get("SUPABASE_ANON_KEY") &&
-      (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEYS"))
-    );
-    if (!supabaseConfigured) return reply(503, { ok: false, error: "Supabase server configuration is incomplete." });
+    const healthUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const healthAnon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const healthService = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
+      try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? null; } catch { return null; }
+    })();
+    if (!healthUrl || !healthAnon || !healthService) return reply(503, { ok: false, error: "Supabase server configuration is incomplete." });
+    const healthAuth = createClient(healthUrl, healthAnon, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: healthUser, error: healthAuthError } = await healthAuth.auth.getUser(token);
+    if (healthAuthError || !healthUser.user) return reply(401, { ok: false, error: "Invalid or expired session." });
+    const healthAdmin = createClient(healthUrl, healthService, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: healthOwner, error: healthOwnerError } = await healthAdmin
+      .from("nexus_owner_guard").select("owner_user_id").eq("singleton", true).maybeSingle();
+    if (healthOwnerError || !healthOwner) return reply(503, { ok: false, error: "Owner guard is not configured." });
+    if (healthOwner.owner_user_id !== healthUser.user.id) return reply(403, { ok: false, error: "Owner authorization required." });
     return reply(200, {
       ok: true,
       configured: true,
+      owner_verified: true,
       provider: "google_gemini",
       model,
       model_access_verified: false,
       mode: "draft_only",
-      message: "Supabase and provider secret configuration are available. Model access is verified when an authenticated task runs."
+      message: "Owner, Supabase and Gemini key configuration verified. The first task run verifies model access."
     });
   }
 
@@ -229,6 +245,25 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+  const { data: ownerGuard, error: ownerGuardError } = await admin
+    .from("nexus_owner_guard").select("owner_user_id").eq("singleton", true).maybeSingle();
+  if (ownerGuardError || !ownerGuard) return reply(503, { error: "Owner guard is not configured." });
+  if (ownerGuard.owner_user_id !== ownerId) return reply(403, { error: "Owner authorization required." });
+
+  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentRuns, error: rateLimitError } = await admin
+    .from("nexus_audit_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("actor", ownerId)
+    .in("event_type", [
+      "GEMINI_AI_DRAFT_GENERATED",
+      "GEMINI_AI_DRAFT_AWAITING_OWNER_APPROVAL",
+      "GEMINI_AI_DRAFT_NEEDS_REVIEW",
+      "GEMINI_AI_DRAFT_FAILED"
+    ])
+    .gte("created_at", minuteAgo);
+  if (rateLimitError) return reply(503, { error: "Could not verify AI rate limit. Try again shortly." });
+  if ((recentRuns ?? 0) >= 5) return reply(429, { error: "AI run limit reached: wait one minute before running another minion task." });
   const { data: task, error: readError } = await admin.from("nexus_tasks")
     .select("id,owner_user_id,shop_domain,department,agent_key,action_type,mode,status,requires_approval,payload,quality_report")
     .eq("id", taskId).eq("owner_user_id", ownerId).maybeSingle();
