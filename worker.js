@@ -194,7 +194,9 @@ MISSION RECORDS UPDATED: ${missionsUpdated}
     const idempotencyKey = createHash("sha256")
       .update(`colorpopmart-daily-briefing:${today}:${index}`)
       .digest("hex");
-    const { data: taskId, error: taskError } = await db.rpc("nexus_create_operational_task", {
+    const { data: taskId, error: taskError } = await db.rpc("nexus_create_worker_task", {
+      p_owner_user_id: OWNER_USER_ID,
+      p_shop_domain: SHOP_DOMAIN,
       p_department: department,
       p_action_type: String(task.action_type || "daily_briefing_review").slice(0, 120),
       p_title: task.title.trim().slice(0, 200),
