@@ -148,7 +148,7 @@ function renderTasks(){
   }).join(""):'<div class="empty-state">No tasks in this view. Create a cloud task and assign a minion to begin.</div>';
   const open=allTasks.filter(t=>["Open","In progress"].includes(t.viewStatus)).length;
   const waiting=allTasks.filter(t=>t.viewStatus==="Needs approval").length;
-  const complete=allTasks.filter(t=>t.viewStatus==="Completed").length;
+  const complete=allTasks.filter(t=>["Completed","Owner approved draft"].includes(t.viewStatus)).length;
   document.getElementById("stat-open").textContent=open;
   document.getElementById("stat-approval").textContent=waiting;
   document.getElementById("stat-complete").textContent=complete;
@@ -168,10 +168,12 @@ function renderApprovals(){
   const items=[...localItems,...remoteItems].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
   document.getElementById("approval-list").innerHTML=items.length?items.map(a=>{
     const summary=a.result?.summary?'<div class="task-meta">'+escapeHTML(a.result.summary)+'</div>':"";
+    const deliverable=a.result?.deliverable?'<details class="task-result"><summary>Review full AI draft</summary><pre>'+escapeHTML(a.result.deliverable)+'</pre></details>':"";
+    const nextSteps=Array.isArray(a.result?.next_steps)&&a.result.next_steps.length?'<div class="task-meta">Next steps: '+escapeHTML(a.result.next_steps.join(" · "))+'</div>':"";
     const reason=a.approvalReason?'<div class="task-meta">Approval reason: '+escapeHTML(a.approvalReason)+'</div>':"";
     const date=new Date(a.createdAt||Date.now()).toLocaleString();
     const actions=a.isCloud?(a.status==="Pending"?'<button class="small-btn" data-cloud-approval-action="approve" data-id="'+a.id+'">Approve draft</button><button class="small-btn" data-cloud-approval-action="reject" data-id="'+a.id+'">Reject draft</button>':'<span class="status-pill">'+escapeHTML(a.status)+' · review only</span>'):(a.status==="Pending"?'<button class="small-btn" data-approval-action="approve" data-id="'+a.id+'">Record approval</button><button class="small-btn" data-approval-action="reject" data-id="'+a.id+'">Reject</button>':'<span class="status-pill">'+escapeHTML(a.status)+'</span>');
-    return '<article class="approval-item"><div class="task-main"><strong>'+escapeHTML(a.title)+'</strong><div class="task-meta">'+escapeHTML(a.department)+' · Requested '+escapeHTML(date)+'</div><div class="task-meta">'+escapeHTML(a.status)+''+(a.risk?' · Risk '+escapeHTML(a.risk):"")+'</div>'+summary+reason+'</div><div class="task-actions">'+actions+'</div></article>';
+    return '<article class="approval-item"><div class="task-main"><strong>'+escapeHTML(a.title)+'</strong><div class="task-meta">'+escapeHTML(a.department)+' · Requested '+escapeHTML(date)+'</div><div class="task-meta">'+escapeHTML(a.status)+''+(a.risk?' · Risk '+escapeHTML(a.risk):"")+'</div>'+summary+deliverable+nextSteps+reason+'</div><div class="task-actions">'+actions+'</div></article>';
   }).join(""):'<div class="empty-state">No approval requests. Gated AI drafts will appear here for owner review.</div>';
 }
 function renderManufacturing(){
