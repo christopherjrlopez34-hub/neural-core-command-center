@@ -34,21 +34,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
 }
 
-const agents = [
-  ["Boss AI CEO", "Executive coordination", "DIRECTOR"],
-  ["Product Scout", "Market opportunities", "RESEARCH"],
-  ["Trend Hunter", "Trends and competitors", "RESEARCH"],
-  ["Product Architect", "Product specifications", "DESIGN"],
-  ["Product Designer", "Product assets", "CREATIVE"],
-  ["Content Creator", "Product content", "CREATIVE"],
-  ["Quality Inspector", "Quality and compliance checks", "QUALITY"],
-  ["Listing Specialist", "Shopify listing drafts", "COMMERCE"],
-  ["SEO Specialist", "Search optimization", "GROWTH"],
-  ["Marketing Director", "Campaign planning", "GROWTH"],
-  ["Sales Analyst", "Store performance", "INTELLIGENCE"],
-  ["Finance Controller", "Verified costs and profit", "FINANCE"],
-];
-
 const machines = [
   ["01", "Product Discovery", "Research demand, niches and competition"],
   ["02", "Product Manufacturing", "Create digital and physical product assets"],
