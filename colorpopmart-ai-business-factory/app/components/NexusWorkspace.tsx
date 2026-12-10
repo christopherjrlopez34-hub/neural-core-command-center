@@ -244,7 +244,7 @@ export function NexusWorkspace({ view }: { view: View }) {
           <label><span style={labelStyle}>Task title</span><input name="title" style={inputStyle} minLength={3} maxLength={200} required placeholder="Example: Research printable planner opportunities" /></label>
           <label><span style={labelStyle}>Assign specialist</span><select name="agent_key" style={inputStyle} required>{agents.filter((a) => a.is_active).map((agent) => <option key={agent.agent_key} value={agent.agent_key}>{agent.agent_name} — {agent.department}</option>)}</select></label>
           <label><span style={labelStyle}>Task type</span><input name="action_type" style={inputStyle} defaultValue="BUSINESS_TASK" maxLength={120} /></label>
-          <label><span style={labelStyle}>Priority</span><select name="priority" style={inputStyle}><option value="LOW">Low</option><option value="NORMAL" selected>Normal</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option></select></label>
+          <label><span style={labelStyle}>Priority</span><select name="priority" style={inputStyle} defaultValue="NORMAL"><option value="LOW">Low</option><option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option></select></label>
           <label><span style={labelStyle}>Task notes / desired outcome</span><textarea name="notes" style={{ ...inputStyle, minHeight: 90 }} maxLength={6000} /></label>
           <button style={buttonStyle} disabled={busy} type="submit">Create safe-mode task</button>
         </form>
