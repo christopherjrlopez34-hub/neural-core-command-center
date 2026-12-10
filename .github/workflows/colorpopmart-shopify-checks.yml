@@ -22,7 +22,7 @@ jobs:
       - run: npm install
       - run: npx prisma generate
         env:
-          DATABASE_URL: file:./ci.sqlite
+          DATABASE_URL: postgresql://postgres:ci@localhost:5432/ci?schema=public
       - run: npm run typecheck
         env:
           DATABASE_URL: file:./ci.sqlite
