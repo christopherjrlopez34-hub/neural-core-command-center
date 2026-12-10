@@ -42,9 +42,12 @@ export async function action({ request }: ActionFunctionArgs) {
     const summary = String(form.get("summary") ?? "").trim().slice(0, 500);
     const task = await prisma.task.findFirst({ where: { id: taskId, shop: session.shop } });
     if (!task || !summary) return new Response("A valid task and approval summary are required.", { status: 400 });
-    const approval = await prisma.approval.create({ data: { shop: session.shop, taskId: task.id, actionType, summary, requestedBy: "shop-owner" } });
-    await prisma.task.update({ where: { id: task.id }, data: { status: "NEEDS_APPROVAL" } });
-    await prisma.auditEvent.create({ data: { shop: session.shop, actor: "shop-owner", action: "APPROVAL_REQUESTED", entityType: "Approval", entityId: approval.id, details: JSON.stringify({ taskId: task.id, actionType }) } });
+    const existingApproval = await prisma.approval.findFirst({ where: { shop: session.shop, taskId: task.id, actionType, status: "PENDING" } });
+    if (!existingApproval) {
+      const approval = await prisma.approval.create({ data: { shop: session.shop, taskId: task.id, actionType, summary, requestedBy: "shop-owner" } });
+      await prisma.task.update({ where: { id: task.id }, data: { status: "NEEDS_APPROVAL" } });
+      await prisma.auditEvent.create({ data: { shop: session.shop, actor: "shop-owner", action: "APPROVAL_REQUESTED", entityType: "Approval", entityId: approval.id, details: JSON.stringify({ taskId: task.id, actionType }) } });
+    }
     return redirect("/app/approvals");
   }
   return new Response("Unsupported task action.", { status: 400 });
