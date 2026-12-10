@@ -1,6 +1,8 @@
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
+import { ensureShopAgents } from "../agents.server";
+import prisma from "../db.server";
 
 type Money = { amount: string; currencyCode: string };
 type OrderNode = {
@@ -12,7 +14,8 @@ type OrderNode = {
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
+  await ensureShopAgents(session.shop);
   const response = await admin.graphql(
     "query ColorPopMartCommandCenter { shop { name myshopifyDomain currencyCode } productsCount { count } ordersCount { count } orders(first: 8, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt displayFinancialStatus totalPriceSet { shopMoney { amount currencyCode } } } } }"
   );
@@ -29,7 +32,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     orderCount: data.ordersCount.count,
     recentOrders,
     recentGross: recentGross.toFixed(2),
-    recentOrderCount: recentOrders.length,
+    recentOrderCount: recentOrders.length,\n    agentCount, openTasks, pendingApprovals, auditCount,
   };
 }
 
@@ -88,6 +91,19 @@ export default function CommandCenter() {
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Recent order gross</s-text><s-heading>{money(data.recentGross, data.shop.currencyCode)}</s-heading><s-text color="subdued">Latest {data.recentOrderCount} orders only; not profit</s-text></s-box></s-grid-item>
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Store connection</s-text><s-heading>Connected</s-heading><s-text color="subdued">{data.shop.myshopifyDomain}</s-text></s-box></s-grid-item>
         </s-grid>
+      </s-section>
+      <s-section heading="Workforce operations">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(170px, 1fr))" gap="base">
+          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Registered agents</s-text><s-heading>{data.agentCount}</s-heading><s-text color="subdued">Role registry records</s-text></s-box></s-grid-item>
+          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Open tasks</s-text><s-heading>{data.openTasks}</s-heading><s-text color="subdued">Persisted assignments</s-text></s-box></s-grid-item>
+          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Pending approvals</s-text><s-heading>{data.pendingApprovals}</s-heading><s-text color="subdued">Awaiting owner decision</s-text></s-box></s-grid-item>
+          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Audit events</s-text><s-heading>{data.auditCount}</s-heading><s-text color="subdued">Recorded app actions</s-text></s-box></s-grid-item>
+        </s-grid>
+        <s-stack direction="inline" gap="base">
+          <s-button href="/app/tasks">Open task queue</s-button>
+          <s-button href="/app/approvals">Review approvals</s-button>
+          <s-button href="/app/audit">View audit log</s-button>
+        </s-stack>
       </s-section>
       <s-section heading="Boss AI CEO">
         <s-box padding="base" borderRadius="large" border>
