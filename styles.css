@@ -69,3 +69,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .task-result pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;color:#cbd5e1;font-size:11px;margin-top:8px}
 #sign-out{white-space:nowrap}
 #app-shell[hidden],#auth-gate[hidden]{display:none!important}
+/* Boss AI operating strategy */
+.strategy-panel { margin: 18px 0; }
+.strategy-panel h3 { margin: 8px 0; }
+.strategy-panel > p { color: var(--muted, #9aa8b8); line-height: 1.6; }
+.strategy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.strategy-grid article { display: grid; gap: 7px; padding: 14px; border: 1px solid var(--line, #263747); border-radius: 12px; background: rgba(12, 25, 37, .55); }
+.strategy-grid article strong { color: var(--text, #e8f3f8); }
+.strategy-grid article span { color: var(--muted, #9aa8b8); font-size: .92rem; line-height: 1.5; }
+@media (max-width: 620px) { .strategy-grid { grid-template-columns: 1fr; } }
