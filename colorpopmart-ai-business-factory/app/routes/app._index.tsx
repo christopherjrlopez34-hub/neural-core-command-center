@@ -26,11 +26,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const data = result.data;
   const recentOrders: OrderNode[] = data.orders.nodes;
   const recentGross = recentOrders.reduce((sum, order) => sum + Number(order.totalPriceSet.shopMoney.amount || 0), 0);
-  const [agentCount, openTasks, pendingApprovals, auditCount] = await Promise.all([
+  const [agentCount, openTasks, pendingApprovals, auditCount, queuedWorkflows] = await Promise.all([
     prisma.agent.count({ where: { shop: session.shop } }),
     prisma.task.count({ where: { shop: session.shop, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
     prisma.approval.count({ where: { shop: session.shop, status: "PENDING" } }),
     prisma.auditEvent.count({ where: { shop: session.shop } }),
+    prisma.workflowRun.count({ where: { shop: session.shop, status: "QUEUED" } }),
   ]);
   return {
     shop: data.shop,
@@ -43,6 +44,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     openTasks,
     pendingApprovals,
     auditCount,
+    queuedWorkflows,
   };
 }
 
@@ -108,11 +110,14 @@ export default function CommandCenter() {
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Open tasks</s-text><s-heading>{data.openTasks}</s-heading><s-text color="subdued">Persisted assignments</s-text></s-box></s-grid-item>
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Pending approvals</s-text><s-heading>{data.pendingApprovals}</s-heading><s-text color="subdued">Awaiting owner decision</s-text></s-box></s-grid-item>
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Audit events</s-text><s-heading>{data.auditCount}</s-heading><s-text color="subdued">Recorded app actions</s-text></s-box></s-grid-item>
+          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Queued workflows</s-text><s-heading>{data.queuedWorkflows}</s-heading><s-text color="subdued">Waiting for worker service</s-text></s-box></s-grid-item>
         </s-grid>
         <s-stack direction="inline" gap="base">
           <s-button href="/app/tasks">Open task queue</s-button>
           <s-button href="/app/approvals">Review approvals</s-button>
           <s-button href="/app/audit">View audit log</s-button>
+          <s-button href="/app/workflows">Workflow machines</s-button>
+          <s-button href="/app/memory">Business memory</s-button>
         </s-stack>
       </s-section>
       <s-section heading="Boss AI CEO">
