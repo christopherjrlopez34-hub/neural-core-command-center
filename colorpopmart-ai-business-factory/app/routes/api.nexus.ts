@@ -101,7 +101,7 @@ export async function action({ request }: ActionFunctionArgs) {
       payload,
       idempotency_key: idempotencyKey,
     });
-    return json(result.status, result.ok ? { ok: true, task_id: result.data, message: "Task saved in the existing NEXUS safe-mode queue. No external action was performed." } : { error: "NEXUS could not create this task.", details: result.data });
+    return json(result.status, result.ok ? { ok: true, task_id: (result.data as { task_id?: string })?.task_id, message: "Task saved in the existing NEXUS safe-mode queue. No external action was performed." } : { error: "NEXUS could not create this task.", details: result.data });
   }
 
   if (intent === "run_task") {
