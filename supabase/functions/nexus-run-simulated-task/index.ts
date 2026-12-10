@@ -1,11 +1,20 @@
 import { createClient } from "@supabase/supabase-js";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json",
 };
+const ALLOWED_ORIGINS = new Set([
+  "https://nexus-colorpopmart-colorpopmart.vercel.app",
+  "https://nexus-colorpopmart-git-main-colorpopmart.vercel.app",
+  "https://nexus-colorpopmart-ebzwfjhtq-colorpopmart.vercel.app",
+  "https://nexus-colorpopmart-git-upgrade-command-cent-d337a6-colorpopmart.vercel.app",
+  "https://admin.shopify.com",
+  "https://colorpopmart2.myshopify.com"
+]);
 
 const SHOP_DOMAIN = "colorpopmart2.myshopify.com";
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
@@ -31,8 +40,8 @@ const PERSONAS: Record<string, string> = {
   "MIN-09": "Press-KDP — publishing specialist. Outline planners and KDP books with trim, pages and metadata."
 };
 
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: cors });
+function reply(status: number, body: unknown, headers: HeadersInit = cors) {
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function safeText(value: unknown, max = MAX_TASK_TEXT): string {
@@ -173,42 +182,49 @@ async function generateGeminiDraft(input: {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "GET" && req.method !== "POST") return reply(405, { error: "GET or POST required." });
+  const origin = req.headers.get("Origin") ?? "";
+  const corsHeaders = {
+    ...cors,
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
+    "Vary": "Origin"
+  };
+  const send = (status: number, body: unknown) => send(status, body, corsHeaders);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "GET" && req.method !== "POST") return send(405, { error: "GET or POST required." });
 
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  if (!token) return reply(401, { error: "A signed-in NEXUS session is required." });
+  if (!token) return send(401, { error: "A signed-in NEXUS session is required." });
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   const model = safeText(Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL, 100);
-  if (!apiKey) return reply(503, {
+  if (!apiKey) return send(503, {
     error: "Gemini is selected but not configured. Add GEMINI_API_KEY to Supabase Edge Function secrets.",
     provider: "google_gemini",
     model
   });
-  if (!/^[a-z0-9.-]+$/i.test(model)) return reply(503, { error: "GEMINI_MODEL has an invalid format." });
+  if (!/^[a-z0-9.-]+$/i.test(model)) return send(503, { error: "GEMINI_MODEL has an invalid format." });
   if (req.method === "GET") {
     const healthUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const healthAnon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const healthService = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
       try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? null; } catch { return null; }
     })();
-    if (!healthUrl || !healthAnon || !healthService) return reply(503, { ok: false, error: "Supabase server configuration is incomplete." });
+    if (!healthUrl || !healthAnon || !healthService) return send(503, { ok: false, error: "Supabase server configuration is incomplete." });
     const healthAuth = createClient(healthUrl, healthAnon, {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false }
     });
     const { data: healthUser, error: healthAuthError } = await healthAuth.auth.getUser(token);
-    if (healthAuthError || !healthUser.user) return reply(401, { ok: false, error: "Invalid or expired session." });
+    if (healthAuthError || !healthUser.user) return send(401, { ok: false, error: "Invalid or expired session." });
     const healthAdmin = createClient(healthUrl, healthService, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
     const { data: healthOwner, error: healthOwnerError } = await healthAdmin
       .from("nexus_owner_guard").select("owner_user_id").eq("singleton", true).maybeSingle();
-    if (healthOwnerError || !healthOwner) return reply(503, { ok: false, error: "Owner guard is not configured." });
-    if (healthOwner.owner_user_id !== healthUser.user.id) return reply(403, { ok: false, error: "Owner authorization required." });
-    return reply(200, {
+    if (healthOwnerError || !healthOwner) return send(503, { ok: false, error: "Owner guard is not configured." });
+    if (healthOwner.owner_user_id !== healthUser.user.id) return send(403, { ok: false, error: "Owner authorization required." });
+    return send(200, {
       ok: true,
       configured: true,
       owner_verified: true,
@@ -221,10 +237,10 @@ Deno.serve(async (req: Request) => {
   }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return reply(400, { error: "Valid JSON is required." }); }
+  try { body = await req.json(); } catch { return send(400, { error: "Valid JSON is required." }); }
   const taskId = body.task_id;
   if (typeof taskId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)) {
-    return reply(400, { error: "A valid task_id is required." });
+    return send(400, { error: "A valid task_id is required." });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -232,14 +248,14 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? (() => {
     try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? null; } catch { return null; }
   })();
-  if (!supabaseUrl || !anonKey || !serviceKey) return reply(503, { error: "Supabase server configuration is incomplete." });
+  if (!supabaseUrl || !anonKey || !serviceKey) return send(503, { error: "Supabase server configuration is incomplete." });
 
   const authClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: userData, error: authError } = await authClient.auth.getUser(token);
-  if (authError || !userData.user) return reply(401, { error: "Invalid or expired user session." });
+  if (authError || !userData.user) return send(401, { error: "Invalid or expired user session." });
   const ownerId = userData.user.id;
 
   const admin = createClient(supabaseUrl, serviceKey, {
@@ -247,23 +263,23 @@ Deno.serve(async (req: Request) => {
   });
   const { data: ownerGuard, error: ownerGuardError } = await admin
     .from("nexus_owner_guard").select("owner_user_id").eq("singleton", true).maybeSingle();
-  if (ownerGuardError || !ownerGuard) return reply(503, { error: "Owner guard is not configured." });
-  if (ownerGuard.owner_user_id !== ownerId) return reply(403, { error: "Owner authorization required." });
+  if (ownerGuardError || !ownerGuard) return send(503, { error: "Owner guard is not configured." });
+  if (ownerGuard.owner_user_id !== ownerId) return send(403, { error: "Owner authorization required." });
 
   const { data: runCount, error: rateLimitError } = await admin
     .rpc("nexus_consume_minion_run", { p_owner_user_id: ownerId });
-  if (rateLimitError) return reply(503, { error: "Could not verify AI rate limit. Try again shortly." });
-  if (Number(runCount) > 5) return reply(429, { error: "AI run limit reached: wait one minute before running another minion task." });
+  if (rateLimitError) return send(503, { error: "Could not verify AI rate limit. Try again shortly." });
+  if (Number(runCount) > 5) return send(429, { error: "AI run limit reached: wait one minute before running another minion task." });
   const { data: task, error: readError } = await admin.from("nexus_tasks")
     .select("id,owner_user_id,shop_domain,department,agent_key,action_type,title,notes,priority,due_at,mode,status,requires_approval,payload,quality_report")
     .eq("id", taskId).eq("owner_user_id", ownerId).maybeSingle();
-  if (readError) return reply(500, { error: "Unable to read the authorized task." });
-  if (!task) return reply(404, { error: "Task not found for this signed-in owner." });
+  if (readError) return send(500, { error: "Unable to read the authorized task." });
+  if (!task) return send(404, { error: "Task not found for this signed-in owner." });
   if (task.shop_domain !== SHOP_DOMAIN || task.mode !== "SIMULATED" || task.requires_approval !== true) {
-    return reply(403, { error: "Only draft-only tasks for the configured shop are eligible. LIVE mode is disabled." });
+    return send(403, { error: "Only draft-only tasks for the configured shop are eligible. LIVE mode is disabled." });
   }
   if (task.status !== "SIMULATED" || task.quality_report !== null) {
-    return reply(409, { error: "This task has already been started or processed. Duplicate execution was prevented.", status: task.status });
+    return send(409, { error: "This task has already been started or processed. Duplicate execution was prevented.", status: task.status });
   }
 
   const payload = task.payload && typeof task.payload === "object" ? task.payload : {};
@@ -297,8 +313,8 @@ Deno.serve(async (req: Request) => {
     .eq("id", taskId).eq("owner_user_id", ownerId).eq("mode", "SIMULATED")
     .eq("status", "SIMULATED").is("quality_report", null)
     .select("id").maybeSingle();
-  if (claimError) return reply(500, { error: "Unable to claim the task safely." });
-  if (!claimed) return reply(409, { error: "Another request already claimed this task. Duplicate execution was prevented." });
+  if (claimError) return send(500, { error: "Unable to claim the task safely." });
+  if (!claimed) return send(409, { error: "Another request already claimed this task. Duplicate execution was prevented." });
 
   try {
     const generated = await generateGeminiDraft({
@@ -403,9 +419,9 @@ Deno.serve(async (req: Request) => {
       }
     });
     if (taskUpdateError || ledgerError || auditError) {
-      return reply(500, { error: "Gemini draft was generated, but saving all task, ledger, and audit records failed. Inspect the task before retrying." });
+      return send(500, { error: "Gemini draft was generated, but saving all task, ledger, and audit records failed. Inspect the task before retrying." });
     }
-    return reply(200, {
+    return send(200, {
       task_id: taskId, status: finalStatus, mode: "SIMULATED",
       provider: "google_gemini", model: generated.model_version,
       approval_id: approvalId,
@@ -450,7 +466,7 @@ Deno.serve(async (req: Request) => {
       event_type: retryable ? "GEMINI_AI_DRAFT_RETRYABLE" : "GEMINI_AI_DRAFT_FAILED", mode: "SIMULATED",
       details: { provider: "google_gemini", model, error_code: failure.error_code, retryable, external_actions_performed: false }
     });
-    return reply(retryable ? 503 : 502, {
+    return send(retryable ? 503 : 502, {
       error: publicMessage, task_id: taskId, provider: "google_gemini", model, retryable
     });
   }
