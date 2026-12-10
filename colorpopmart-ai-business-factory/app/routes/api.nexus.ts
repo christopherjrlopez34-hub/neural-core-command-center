@@ -1,4 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { createHash } from "node:crypto";
 import { authenticate } from "../shopify.server";
 
 const SHOP_DOMAIN = "colorpopmart2.myshopify.com";
@@ -72,7 +73,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const actionType = typeof body.action_type === "string" ? body.action_type.trim().slice(0, 120) : "BUSINESS_TASK";
     const agentKey = typeof body.agent_key === "string" ? body.agent_key : null;
     const priority = typeof body.priority === "string" ? body.priority : "NORMAL";
-    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key : crypto.randomUUID();
+    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key : `shopify-ui:${createHash("sha256").update([session.shop, agentKey ?? "", title.toLowerCase(), notes.toLowerCase(), priority, new Date().toISOString().slice(0, 10)].join("|")).digest("hex").slice(0, 64)}`;
     const payload = {
       title,
       description: notes,
