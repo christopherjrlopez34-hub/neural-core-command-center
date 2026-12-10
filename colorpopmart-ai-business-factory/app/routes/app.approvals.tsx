@@ -28,7 +28,8 @@ export async function action({ request }: ActionFunctionArgs) {
 
   await prisma.$transaction([
     prisma.approval.update({ where: { id }, data: { status: decision, decidedBy: "shop-owner", decisionNote, decidedAt: new Date() } }),
-    prisma.auditEvent.create({ data: { shop: session.shop, actor: "shop-owner", action: decision === "APPROVED" ? "APPROVAL_ACCEPTED" : "APPROVAL_REJECTED", entityType: "Approval", entityId: id, details: JSON.stringify({ taskId: approval.taskId, actionType: approval.actionType, decisionNote }) } }),
+    ...(approval.taskId ? [prisma.task.update({ where: { id: approval.taskId }, data: { status: decision === "APPROVED" ? "OPEN" : "BLOCKED" } })] : []),
+    prisma.auditEvent.create({ data: { shop: session.shop, actor: "shop-owner", action: decision === "APPROVED" ? "APPROVAL_ACCEPTED" : "APPROVAL_REJECTED", entityType: "Approval", entityId: id, details: JSON.stringify({ taskId: approval.taskId, actionType: approval.actionType, decisionNote, execution: "NOT_PERFORMED" }) } }),
   ]);
   return redirect("/app/approvals");
 }
