@@ -26,13 +26,23 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const data = result.data;
   const recentOrders: OrderNode[] = data.orders.nodes;
   const recentGross = recentOrders.reduce((sum, order) => sum + Number(order.totalPriceSet.shopMoney.amount || 0), 0);
+  const [agentCount, openTasks, pendingApprovals, auditCount] = await Promise.all([
+    prisma.agent.count({ where: { shop: session.shop } }),
+    prisma.task.count({ where: { shop: session.shop, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+    prisma.approval.count({ where: { shop: session.shop, status: "PENDING" } }),
+    prisma.auditEvent.count({ where: { shop: session.shop } }),
+  ]);
   return {
     shop: data.shop,
     productCount: data.productsCount.count,
     orderCount: data.ordersCount.count,
     recentOrders,
     recentGross: recentGross.toFixed(2),
-    recentOrderCount: recentOrders.length,\n    agentCount, openTasks, pendingApprovals, auditCount,
+    recentOrderCount: recentOrders.length,
+    agentCount,
+    openTasks,
+    pendingApprovals,
+    auditCount,
   };
 }
 
