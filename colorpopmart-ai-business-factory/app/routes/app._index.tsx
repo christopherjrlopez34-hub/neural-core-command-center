@@ -69,6 +69,18 @@ export default function CommandCenter() {
           Agents can research and prepare work. Publishing, advertising spend, refunds and customer messages remain behind your approval.
         </s-banner>
       </s-section>
+      <s-section heading="Neural command network">
+        <div style={{background:"radial-gradient(circle at 50% 42%, rgba(0,210,255,.22), transparent 34%), linear-gradient(135deg,#071426,#08101d 55%,#10102a)",border:"1px solid rgba(0,210,255,.35)",borderRadius:18,padding:20,color:"#e8f7ff",boxShadow:"0 0 34px rgba(0,190,255,.12)"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+            <div><div style={{fontSize:11,letterSpacing:3,color:"#59e7ff"}}>COLORPOPMART / NEURAL CORE</div><h2 style={{fontSize:24,fontWeight:800,margin:"8px 0 4px"}}>BOSS AI CEO</h2><div style={{color:"#9bb7c9",fontSize:13}}>Central command · owner-controlled operating mode</div></div>
+            <span style={{border:"1px solid rgba(52,211,153,.45)",background:"rgba(16,185,129,.12)",color:"#6ee7b7",borderRadius:999,padding:"7px 12px",fontSize:11,fontWeight:700}}>● CONNECTED TO SHOPIFY</span>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:10,marginTop:22}}>
+            {["SALES","PRODUCT LAB","MARKETING","OPERATIONS","FINANCE","INTELLIGENCE"].map((label,i)=><div key={label} style={{border:"1px solid rgba(74,190,255,.25)",background:"rgba(9,31,53,.72)",borderRadius:12,padding:13,textAlign:"center"}}><div style={{fontSize:10,color:"#61dcff",letterSpacing:1.5}}>{label}</div><div style={{fontSize:12,color:"#d7eaf7",marginTop:6}}>{["Growth signals","Product pipeline","Campaign drafts","Workflow control","Verified ledger","Store insights"][i]}</div></div>)}
+          </div>
+          <div style={{textAlign:"center",marginTop:18,fontSize:11,color:"#7da3bd"}}>AGENTS PREPARE · QUALITY GATE INSPECTS · OWNER APPROVES · SHOPIFY EXECUTES</div>
+        </div>
+      </s-section>
       <s-section heading="Live store command center">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Shopify products</s-text><s-heading>{data.productCount}</s-heading><s-text color="subdued">Live catalog count</s-text></s-box></s-grid-item>
