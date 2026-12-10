@@ -43,7 +43,10 @@ const FACTORY_AGENTS = [
 ["Sales Monitoring Minion","Sales","Monitor verified sales when connected."],
 ["Customer Support Minion","Support","Prepare customer-service drafts."],
 ["Finance Minion","Finance","Reconcile verified fees, refunds, and proceeds."],
-["Executive Supervisor Minion","Executive","Coordinate work and prepare owner reports."]
+["Executive Supervisor Minion","Executive","Coordinate work, supervise handoffs, and prepare owner reports."],
+["Boss AI CEO","Executive","Translate owner goals into department missions, priorities, and controlled execution plans."],
+["Trend Hunter","Research","Monitor emerging demand, product trends, customer language, and competitive movement."],
+["SEO Specialist","Listings","Research search intent and prepare metadata, collection strategy, and listing improvements."]
 ];
 const MINION_LABELS = {
   market_intelligence: "Product Research Minion",
@@ -66,7 +69,7 @@ const FACTORY_PRODUCTS = [
 {id:"MM-003",name:"Entrepreneur Operations Kit",sku:"MM-OPS-001",description:"A future operations and process-control template collection.",price:14.99,discountPrice:null,status:"Planned",cost:null,kind:"Operations toolkit",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]},
 {id:"MM-004",name:"Complete Planner Bundle",sku:"MM-BND-001",description:"A future bundle combining the planner, money tracker, and operations kit.",price:34.99,discountPrice:null,status:"Planned",cost:null,kind:"Bundle",salesChannels:["Neural Core","Shopify","Payhip","Etsy"]}
 ];
-const ASSEMBLY_STAGES = ["Research","Content","Design","Quality assurance","Listing preparation","Owner approval","Publish (locked)"];
+const ASSEMBLY_STAGES = ["Opportunity research","Product brief","Digital / physical production","Quality & rights inspection","Cost and margin review","Shopify listing preparation","Owner approval","Approved launch handoff","Marketing preparation","Sales & customer monitoring","Continuous improvement"];
 let storageAvailable = true;
 let state = loadState();
 function loadState(){
