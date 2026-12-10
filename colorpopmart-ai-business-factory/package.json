@@ -8,7 +8,7 @@
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc --noEmit",
     "deploy": "shopify app deploy",
-    "setup": "prisma generate && prisma db push"
+    "setup": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
