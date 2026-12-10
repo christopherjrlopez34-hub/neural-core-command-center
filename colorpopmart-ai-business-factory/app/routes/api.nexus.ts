@@ -90,19 +90,16 @@ export async function action({ request }: ActionFunctionArgs) {
       },
     };
     if (title.length < 3 || !department || !actionType) return json(400, { error: "Task title, department and action type are required." });
-    const result = await callSupabase(url, key, token, "rest/v1/rpc/nexus_create_operational_task", "POST", {
-      p_department: department,
-      p_action_type: actionType,
-      p_title: title,
-      p_notes: notes,
-      p_priority: ["LOW", "NORMAL", "HIGH", "CRITICAL"].includes(priority) ? priority : "NORMAL",
-      p_agent_key: agentKey,
-      p_mission_id: null,
-      p_trigger_source: "shopify_embedded_app",
-      p_due_at: null,
-      p_estimated_revenue_impact: null,
-      p_payload: payload,
-      p_idempotency_key: idempotencyKey,
+    const result = await callSupabase(url, key, token, "functions/v1/nexus-safe-queue", "POST", {
+      department,
+      action_type: actionType,
+      title,
+      notes,
+      priority: ["LOW", "NORMAL", "HIGH", "CRITICAL"].includes(priority) ? priority : "NORMAL",
+      agent_key: agentKey,
+      trigger_source: "shopify_embedded_app",
+      payload,
+      idempotency_key: idempotencyKey,
     });
     return json(result.status, result.ok ? { ok: true, task_id: result.data, message: "Task saved in the existing NEXUS safe-mode queue. No external action was performed." } : { error: "NEXUS could not create this task.", details: result.data });
   }
