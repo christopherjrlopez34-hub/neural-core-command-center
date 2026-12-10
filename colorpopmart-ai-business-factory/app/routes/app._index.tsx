@@ -88,7 +88,7 @@ export default function CommandCenter() {
       </s-section>
       <s-section heading="Automated business machines">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
-          {machines.map(([number, name, description]) => <s-grid-item key={number}><s-box padding="base" borderRadius="large" border><s-text color="subdued">{number} / MACHINE</s-text><s-heading>{name}</s-heading><s-paragraph>{description}</s-paragraph><s-badge tone="info">Workflow design</s-badge></s-box></s-grid-item>)}
+          {machines.map(([number, name, description]) => <s-grid-item key={number}><s-box padding="base" borderRadius="large" border="base"><s-text color="subdued">{number} / MACHINE</s-text><s-heading>{name}</s-heading><s-paragraph>{description}</s-paragraph><s-badge tone="info">Workflow design</s-badge></s-box></s-grid-item>)}
         </s-grid>
       </s-section>
       <s-section heading="Latest Shopify orders">
