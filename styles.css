@@ -78,3 +78,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .strategy-grid article strong { color: var(--text, #e8f3f8); }
 .strategy-grid article span { color: var(--muted, #9aa8b8); font-size: .92rem; line-height: 1.5; }
 @media (max-width: 620px) { .strategy-grid { grid-template-columns: 1fr; } }
+
+/* ColorPopMart business factory machine cards and product-to-profit pipeline */
+.machine-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 30px}
+.machine-card{min-width:0;padding:18px;border:1px solid var(--line,#263747);border-radius:14px;background:linear-gradient(145deg,rgba(14,35,48,.94),rgba(7,17,28,.96));display:flex;flex-direction:column;gap:10px}
+.machine-card>span{font-size:.68rem;letter-spacing:.12em;color:var(--accent,#36dcc5);font-weight:800}
+.machine-card h3{margin:0;font-size:1rem}.machine-card p{color:var(--muted,#9aa8b8);font-size:.88rem;line-height:1.55;flex:1;margin:0}
+.profit-pipeline{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:8px 0 22px}
+.profit-pipeline>div{flex:1 0 118px;min-height:105px;padding:13px;border:1px solid var(--line,#263747);border-radius:12px;background:rgba(10,26,39,.8);display:flex;flex-direction:column;gap:7px}
+.profit-pipeline>div b{font-size:.7rem;color:var(--accent,#36dcc5)}
+.profit-pipeline>div strong{font-size:.82rem}.profit-pipeline>div small{font-size:.72rem;color:var(--muted,#9aa8b8)}
+.profit-pipeline>i{align-self:center;color:var(--accent,#36dcc5);font-style:normal}
+.profit-pipeline .pipeline-gate{border-color:#d8a64d;background:rgba(87,59,17,.22)}
+.profit-pipeline .pipeline-gate b{color:#e9b85d}
+@media(max-width:1050px){.machine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.machine-grid{grid-template-columns:1fr}.profit-pipeline>div{flex-basis:132px}}
