@@ -51,9 +51,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   if (!queue.ok) return json(queue.status, { error: "Could not load the existing NEXUS queue.", details: queue.data });
   if (!dashboard.ok) return json(dashboard.status, { error: "Could not load the protected NEXUS dashboard.", details: dashboard.data });
-  if (!runnerHealth.ok) return json(runnerHealth.status, { error: "Could not verify the Gemini draft runner.", details: runnerHealth.data });
+  const healthData = runnerHealth.ok
+    ? runnerHealth.data
+    : { ok: false, configured: false, owner_verified: false, provider: "google_gemini", model: "unknown", model_access_verified: false, mode: "draft_only", message: "Gemini health check is unavailable. Task and dashboard records are still available; draft execution remains disabled until health checks pass.", details: runnerHealth.data };
 
-  return json(200, { queue: queue.data, dashboard: dashboard.data, runnerHealth: runnerHealth.data });
+  return json(200, { queue: queue.data, dashboard: dashboard.data, runnerHealth: healthData });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
