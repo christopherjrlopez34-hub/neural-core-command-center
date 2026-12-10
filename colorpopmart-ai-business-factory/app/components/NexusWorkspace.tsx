@@ -136,6 +136,7 @@ export function NexusWorkspace({ view }: { view: View }) {
     const agentKey = String(form.get("agent_key") || "");
     const agent = data?.queue.agents.find((item) => item.agent_key === agentKey);
     if (!agent) { setError("Choose an active agent from the existing Division 001 roster."); return; }
+    const formElement = event.currentTarget;
     await perform({
       intent: "create_task",
       title: form.get("title"),
@@ -145,7 +146,7 @@ export function NexusWorkspace({ view }: { view: View }) {
       agent_key: agent.agent_key,
       department: agent.department,
     });
-    event.currentTarget.reset();
+    formElement.reset();
   }
 
   function createMachineTask(event: FormEvent<HTMLFormElement>) {
@@ -154,6 +155,7 @@ export function NexusWorkspace({ view }: { view: View }) {
     const machine = machineOptions.find((item) => item.value === String(form.get("machine")));
     const agent = data?.queue.agents.find((item) => item.agent_key === machine?.agent);
     if (!machine || !agent) { setError("The selected machine's agent is not available in the active roster."); return; }
+    const formElement = event.currentTarget;
     void perform({
       intent: "create_task",
       title: `${machine.label}: ${String(form.get("objective") || "").trim().slice(0, 150)}`,
@@ -163,7 +165,7 @@ export function NexusWorkspace({ view }: { view: View }) {
       agent_key: agent.agent_key,
       department: agent.department,
     });
-    event.currentTarget.reset();
+    formElement.reset();
   }
 
   if (!clientReady || busy && !data && !session) {
