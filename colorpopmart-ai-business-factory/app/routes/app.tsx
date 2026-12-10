@@ -1,4 +1,5 @@
-import { Outlet, useLoaderData, useRouteError } from "react-router";
+import { Link, Outlet, useLoaderData, useRouteError } from "react-router";
+import { NavMenu } from "@shopify/app-bridge-react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -13,14 +14,14 @@ export default function AppLayout() {
   const { apiKey } = useLoaderData<typeof loader>();
   return (
     <AppProvider embedded apiKey={apiKey}>
-      <ui-nav-menu>
-        <a href="/app" rel="home">Command Center</a>
-        <a href="/app/agents">Agent Fleet</a>
-        <a href="/app/factory">AI Factory</a>
-        <a href="/app/approvals">Approval Airlock</a>
-        <a href="/app/tasks">Task Queue</a>
-        <a href="/app/finance">Finance &amp; Profit</a>
-      </ui-nav-menu>
+      <NavMenu>
+        <Link to="/app" rel="home">Command Center</Link>
+        <Link to="/app/agents">Agent Fleet</Link>
+        <Link to="/app/factory">AI Factory</Link>
+        <Link to="/app/approvals">Approval Airlock</Link>
+        <Link to="/app/tasks">Task Queue</Link>
+        <Link to="/app/finance">Finance &amp; Profit</Link>
+      </NavMenu>
       <Outlet />
     </AppProvider>
   );
