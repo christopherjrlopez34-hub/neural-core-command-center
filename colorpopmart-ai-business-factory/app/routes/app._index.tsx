@@ -17,7 +17,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const response = await admin.graphql(
     "query ColorPopMartCommandCenter { shop { name myshopifyDomain currencyCode } productsCount { count } ordersCount { count } orders(first: 8, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt displayFinancialStatus totalPriceSet { shopMoney { amount currencyCode } } } } }"
   );
-  const result = await response.json();
+  const result = await response.json() as { data?: any; errors?: unknown[] };
   if (!response.ok || result.errors) {
     throw new Response("Shopify could not load the command-center data.", { status: 502 });
   }
@@ -77,7 +77,7 @@ export default function CommandCenter() {
       </s-section>
       <s-section heading="Live NEXUS workforce"><NexusWorkspace view="overview" /></s-section>
       <s-section heading="Boss AI CEO">
-        <s-box padding="base" borderRadius="large" border>
+        <s-box padding="base" borderRadius="large" border="base">
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-badge tone="success">OWNER CONTROL</s-badge>
             <s-heading>Executive command hub</s-heading>
@@ -92,7 +92,7 @@ export default function CommandCenter() {
         </s-grid>
       </s-section>
       <s-section heading="Latest Shopify orders">
-        {data.recentOrders.length === 0 ? <s-empty-state heading="No orders yet" description="New Shopify orders will appear here once the store receives them." /> :
+        {data.recentOrders.length === 0 ? <s-empty-state heading="No orders yet"><s-text slot="subheading">New Shopify orders will appear here once the store receives them.</s-text></s-empty-state> :
           <s-table>
             <s-table-header-row><s-table-header listSlot="primary">Order</s-table-header><s-table-header>Created</s-table-header><s-table-header>Status</s-table-header><s-table-header listSlot="secondary">Total</s-table-header></s-table-header-row>
             <s-table-body>
