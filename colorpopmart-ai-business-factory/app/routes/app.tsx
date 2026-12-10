@@ -13,7 +13,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export default function AppLayout() {
   const { apiKey } = useLoaderData<typeof loader>();
   return (
-    <AppProvider embedded apiKey={apiKey}>
+    <AppProvider apiKey={apiKey}>
       <NavMenu>
         <Link to="/app" rel="home">Command Center</Link>
         <Link to="/app/agents">Agent Fleet</Link>
