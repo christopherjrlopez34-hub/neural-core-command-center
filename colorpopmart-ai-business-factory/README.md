@@ -10,6 +10,8 @@ Embedded Shopify Admin app for the ColorPopMart single-merchant store.
 - Persistent task queue with manual task creation, agent assignment, priority and duplicate-open-task protection.
 - Owner Approval Airlock with pending requests, approve/reject decisions and decision history.
 - Shop-scoped audit events for task creation and approval requests/decisions.
+- Persistent workflow-machine request queue with queued run history.
+- Per-shop Business Memory notes for owner-managed decisions, research and operating rules.
 - Dashboard metrics for registered agents, open tasks, pending approvals and audit events.
 - Safe operating model: an approval decision records authorization but does not execute the external action.
 
@@ -17,6 +19,8 @@ Embedded Shopify Admin app for the ColorPopMart single-merchant store.
 
 - No AI provider is configured and no agent worker is running.
 - No autonomous research, manufacturing, listing creation, marketing dispatch or customer messaging.
+- Workflow submissions are queued records only; there is no worker service to execute them.
+- Business Memory is stored but is not yet automatically retrieved into AI prompts.
 - Approving an item does not publish products, spend ad budget, issue refunds or send customer messages.
 - Finance is not reconciled. Recent order gross is the sum of the latest eight Shopify orders only; it is not all-time revenue, settled payout or profit.
 - Supabase and Cloudflare are not connected in this branch. SQLite is only a local development database; move to a managed Postgres database and durable worker/queue before production deployment.
