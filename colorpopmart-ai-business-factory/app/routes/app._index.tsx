@@ -1,8 +1,7 @@
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
-import { ensureShopAgents } from "../agents.server";
-import prisma from "../db.server";
+import { NexusWorkspace } from "../components/NexusWorkspace";
 
 type Money = { amount: string; currencyCode: string };
 type OrderNode = {
@@ -14,8 +13,7 @@ type OrderNode = {
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const { admin, session } = await authenticate.admin(request);
-  await ensureShopAgents(session.shop);
+  const { admin } = await authenticate.admin(request);
   const response = await admin.graphql(
     "query ColorPopMartCommandCenter { shop { name myshopifyDomain currencyCode } productsCount { count } ordersCount { count } orders(first: 8, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt displayFinancialStatus totalPriceSet { shopMoney { amount currencyCode } } } } }"
   );
@@ -26,13 +24,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const data = result.data;
   const recentOrders: OrderNode[] = data.orders.nodes;
   const recentGross = recentOrders.reduce((sum, order) => sum + Number(order.totalPriceSet.shopMoney.amount || 0), 0);
-  const [agentCount, openTasks, pendingApprovals, auditCount, queuedWorkflows] = await Promise.all([
-    prisma.agent.count({ where: { shop: session.shop } }),
-    prisma.task.count({ where: { shop: session.shop, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
-    prisma.approval.count({ where: { shop: session.shop, status: "PENDING" } }),
-    prisma.auditEvent.count({ where: { shop: session.shop } }),
-    prisma.workflowRun.count({ where: { shop: session.shop, status: "QUEUED" } }),
-  ]);
   return {
     shop: data.shop,
     productCount: data.productsCount.count,
@@ -40,11 +31,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     recentOrders,
     recentGross: recentGross.toFixed(2),
     recentOrderCount: recentOrders.length,
-    agentCount,
-    openTasks,
-    pendingApprovals,
-    auditCount,
-    queuedWorkflows,
   };
 }
 
@@ -104,22 +90,7 @@ export default function CommandCenter() {
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Store connection</s-text><s-heading>Connected</s-heading><s-text color="subdued">{data.shop.myshopifyDomain}</s-text></s-box></s-grid-item>
         </s-grid>
       </s-section>
-      <s-section heading="Workforce operations">
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(170px, 1fr))" gap="base">
-          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Registered agents</s-text><s-heading>{data.agentCount}</s-heading><s-text color="subdued">Role registry records</s-text></s-box></s-grid-item>
-          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Open tasks</s-text><s-heading>{data.openTasks}</s-heading><s-text color="subdued">Persisted assignments</s-text></s-box></s-grid-item>
-          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Pending approvals</s-text><s-heading>{data.pendingApprovals}</s-heading><s-text color="subdued">Awaiting owner decision</s-text></s-box></s-grid-item>
-          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Audit events</s-text><s-heading>{data.auditCount}</s-heading><s-text color="subdued">Recorded app actions</s-text></s-box></s-grid-item>
-          <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Queued workflows</s-text><s-heading>{data.queuedWorkflows}</s-heading><s-text color="subdued">Waiting for worker service</s-text></s-box></s-grid-item>
-        </s-grid>
-        <s-stack direction="inline" gap="base">
-          <s-button href="/app/tasks">Open task queue</s-button>
-          <s-button href="/app/approvals">Review approvals</s-button>
-          <s-button href="/app/audit">View audit log</s-button>
-          <s-button href="/app/workflows">Workflow machines</s-button>
-          <s-button href="/app/memory">Business memory</s-button>
-        </s-stack>
-      </s-section>
+      <s-section heading="Live NEXUS workforce"><NexusWorkspace view="overview" /></s-section>
       <s-section heading="Boss AI CEO">
         <s-box padding="base" borderRadius="large" border>
           <s-stack direction="inline" gap="base" alignItems="center">
@@ -129,11 +100,6 @@ export default function CommandCenter() {
           <s-paragraph>Mission: build a complete AI-operated ecommerce business for ColorPopMart, with digital and physical products and sustainable profitability as the objective.</s-paragraph>
           <s-paragraph>Current rule: prepare autonomously; ask the owner before high-impact actions.</s-paragraph>
         </s-box>
-      </s-section>
-      <s-section heading="Agent fleet">
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
-          {agents.map(([name, role, team]) => <s-grid-item key={name}><s-box padding="base" borderRadius="large" border><s-stack direction="inline" justifyContent="space-between" alignItems="center"><s-heading>{name}</s-heading><s-badge>{team}</s-badge></s-stack><s-text color="subdued">{role}</s-text><s-text color="subdued">Configured role · execution requires backend worker</s-text></s-box></s-grid-item>)}
-        </s-grid>
       </s-section>
       <s-section heading="Automated business machines">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
@@ -150,9 +116,7 @@ export default function CommandCenter() {
           </s-table>
         }
       </s-section>
-      <s-section heading="Navigation roadmap">
-        <s-paragraph>Agent Fleet · AI Factory · Product Research · Product Studio · Product Library · Shopify Listings · Marketing Center · Sales Intelligence · Customer Service · Finance &amp; Profit · Workflow Machines · Task Queue · Approval Airlock · Business Intelligence · Settings &amp; Integrations.</s-paragraph>
-      </s-section>
+      <s-section heading="Explore your operating system"><s-paragraph>Agent Fleet · AI Factory · Product Research · Product Studio · Product Library · Shopify Listings · Marketing Center · Sales Intelligence · Customer Service · Finance &amp; Profit · Workflow Machines · Task Queue · Approval Airlock · Business Goals &amp; Memory · Business Intelligence · Settings &amp; Integrations.</s-paragraph></s-section>
     </s-page>
   );
 }
