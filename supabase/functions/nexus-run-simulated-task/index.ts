@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
     "Vary": "Origin"
   };
-  const send = (status: number, body: unknown) => send(status, body, corsHeaders);
+  const send = (status: number, body: unknown) => reply(status, body, corsHeaders);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET" && req.method !== "POST") return send(405, { error: "GET or POST required." });
 
