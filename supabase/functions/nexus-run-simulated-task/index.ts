@@ -80,11 +80,13 @@ async function generateGeminiDraft(input: {
   description: string;
   priority: string;
   deadline: string;
+  operatingStrategy: string;
 }) {
   const systemInstruction = [
     "You are a careful AI operations assistant for ColorPopMart, a Shopify store.",
     `Assigned persona: ${input.persona}`,
     "Produce a useful work draft for the assigned agent. This is draft-only work.",
+    `ColorPopMart operating strategy: ${input.operatingStrategy}`,
     "Use only facts supplied in the task. Never invent customers, orders, sales, revenue, costs, inventory, product specifications, or performance metrics.",
     "Clearly label assumptions and missing data. Do not claim you accessed Shopify, databases, analytics, or external websites.",
     "Do not send messages, publish listings, change prices, change inventory, spend money, issue refunds, or perform any external action.",
@@ -106,7 +108,10 @@ async function generateGeminiDraft(input: {
     "Task details (customer identifiers have been redacted):",
     input.description || "No additional details were supplied.",
     "",
-    "Prepare a draft only. Do not claim completion of external actions."
+    "Prepare a draft only. Do not claim completion of external actions.",
+    "Prioritize products and workflows that support both digital products and physical/print-on-demand products.",
+    "Optimize for a complete ecommerce business, not isolated one-off listings. Include handoffs between research, product design/manufacturing, quality, merchandising, marketing, customer experience, operations, and verified finance where relevant.",
+    "Under limited autonomy, prepare routine work autonomously but clearly identify every step that requires owner authorization."
   ].join("\n");
 
   const controller = new AbortController();
@@ -324,7 +329,8 @@ Deno.serve(async (req: Request) => {
       actionType,
       description,
       priority: redactPersonalData(safeText(payload.priority || "Normal", 30)),
-      deadline: redactPersonalData(safeText(payload.deadline || "Not set", 40))
+      deadline: redactPersonalData(safeText(payload.deadline || "Not set", 40)),
+      operatingStrategy: redactPersonalData(safeText(JSON.stringify(payload.context?.operating_strategy || { productFocus: "BOTH_DIGITAL_AND_PHYSICAL", autonomy: "LIMITED", objective: "FULL_AI_OPERATED_ECOMMERCE_BUSINESS" }), 1800))
     });
 
     const completedAt = new Date().toISOString();
