@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient } from "../supabase.client";
 
@@ -24,11 +24,11 @@ const machineOptions = [
   { value: "customer-experience", label: "Customer Experience", agent: "customer_support" },
 ];
 
-const inputStyle = { width: "100%", boxSizing: "border-box" as const, padding: "11px 12px", borderRadius: 9, border: "1px solid #34445a", background: "#0b1727", color: "#e6f4ff", fontSize: 14 };
-const buttonStyle = { padding: "10px 14px", borderRadius: 9, border: "1px solid #247da5", background: "#10344d", color: "#d9f5ff", fontWeight: 700, cursor: "pointer" };
-const panelStyle = { border: "1px solid #23364c", borderRadius: 13, padding: 15, background: "linear-gradient(145deg,#0b1727,#0a1220)", color: "#e6f4ff" };
-const muted = { color: "#91a9bf", fontSize: 12 };
-const labelStyle = { display: "block", color: "#9fb8ce", fontSize: 12, marginBottom: 6 };
+const inputStyle: CSSProperties = { width: "100%", boxSizing: "border-box" as const, padding: "11px 12px", borderRadius: 9, border: "1px solid #34445a", background: "#0b1727", color: "#e6f4ff", fontSize: 14 };
+const buttonStyle: CSSProperties = { padding: "10px 14px", borderRadius: 9, border: "1px solid #247da5", background: "#10344d", color: "#d9f5ff", fontWeight: 700, cursor: "pointer" };
+const panelStyle: CSSProperties = { border: "1px solid #23364c", borderRadius: 13, padding: 15, background: "linear-gradient(145deg,#0b1727,#0a1220)", color: "#e6f4ff" };
+const muted: CSSProperties = { color: "#91a9bf", fontSize: 12 };
+const labelStyle: CSSProperties = { display: "block", color: "#9fb8ce", fontSize: 12, marginBottom: 6 };
 
 async function readJson(response: Response) {
   const body = await response.json().catch(() => ({}));
