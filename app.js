@@ -15,6 +15,15 @@ const DEPARTMENTS = [
   ["Minion Manufacturing","⚙","Digital product factory, game apps, software tools, and production workflows."]
 ];
 const STORAGE_KEY = "neural-core-colorpopmart-v1"; // Product preferences remain local; tasks and approvals sync to Supabase.
+const OPERATING_STRATEGY = Object.freeze({
+  productFocus: "BOTH_DIGITAL_AND_PHYSICAL",
+  productChannels: ["Shopify digital downloads", "Print-on-demand", "Physical products"],
+  autonomy: "LIMITED",
+  autonomyPolicy: "Agents may research, plan, create, inspect, analyze, and prepare drafts. Owner approval is required before publishing, customer communications, purchases, ad spend, refunds, price changes, inventory changes, or external commitments.",
+  objective: "FULL_AI_OPERATED_ECOMMERCE_BUSINESS",
+  mission: "Build a complete, sustainable ecommerce operating system spanning product discovery, product creation, quality control, merchandising, marketing, customer experience, operations, and verified financial intelligence.",
+  successMetrics: ["approved products ready to sell", "verified Shopify orders", "conversion rate when analytics are connected", "verified gross sales", "refunds and fees", "actual contribution margin when costs are known", "customer support quality"]
+});
 const SUPABASE_URL = "https://lydpyjdvvxdortbbfgky.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YyeCKw1sxlqBwzofSTrG2A_m8dQAjp4";
 const SHOP_DOMAIN = "colorpopmart2.myshopify.com";
@@ -211,7 +220,7 @@ document.getElementById("task-form").addEventListener("submit",async e=>{
   const dueValue=document.getElementById("task-deadline").value;
   const idempotencyKey="dashboard-manual:"+currentSession.user.id+":"+(crypto.randomUUID?crypto.randomUUID():makeId());
   const notes=document.getElementById("task-notes").value.trim();
-  const payload={title:title,source:"neural_core_command_center",minion_name:MINION_LABELS[agentKey]||agent.agent_name,context:{store:"ColorPopMart",platform:"Shopify",department:agent.department,notes}};
+  const payload={title:title,source:"neural_core_command_center",minion_name:MINION_LABELS[agentKey]||agent.agent_name,context:{store:"ColorPopMart",platform:"Shopify",department:agent.department,notes,operating_strategy:OPERATING_STRATEGY}};
   const {data,error}=await supabaseClient.rpc("nexus_create_operational_task",{
     p_department:agent.department,p_action_type:"MINION_WORK_DRAFT",p_title:title,p_notes:notes,
     p_priority:priorityMap[document.getElementById("task-priority").value]||"NORMAL",
