@@ -113,7 +113,7 @@
           <div class="button-row"><button id="production-start" class="primary-btn">▶ Start production</button><button id="production-pause" class="secondary-btn">Ⅱ Pause</button></div>
         </div>
         <div class="stats-grid manufacturing-stats">
-          <article class="stat-card"><span>Agents configured</span><strong>10</strong><small>Execution not connected</small></article>
+          <article class="stat-card"><span>Agent roles configured</span><strong>13</strong><small>Role definitions; live availability depends on cloud registry</small></article>
           <article class="stat-card"><span>Product drafts</span><strong id="factory-product-count">4</strong><small>Owner-editable catalog</small></article>
           <article class="stat-card"><span>Queued production tasks</span><strong id="factory-task-count">0</strong><small>Stored on this device</small></article>
           <article class="stat-card"><span>Verified sales</span><strong>—</strong><small>No payment source connected</small></article>
@@ -129,9 +129,32 @@
           <article class="workcell-card"><span>07</span><h3>Education & Training Studio</h3><p>Courses, lesson packs, tutorials, checklists, and training resources.</p><button class="small-btn" data-workcell="Education & Training Studio">Create work task →</button></article>
           <article class="workcell-card"><span>08</span><h3>Physical Product & POD Lab</h3><p>Print-ready designs, notebooks, merchandise concepts, and supplier quote research.</p><button class="small-btn" data-workcell="Physical Product & POD Lab">Create work task →</button></article>
         </div>
+        <div class="section-heading"><div><div class="eyebrow">AUTOMATED BUSINESS MACHINES</div><h2>Product-to-profit production floor</h2></div><span class="tag green">DIGITAL + PHYSICAL</span></div>
+        <p class="muted">Each machine is a coordinated workflow. Agents research, create and prepare work; owner approval is required for external actions.</p>
+        <div class="machine-grid">
+          <article class="machine-card"><span>01 · DISCOVERY</span><h3>Product Discovery Machine</h3><p>Trend signals, customer demand, competitor research, niche scoring and opportunity briefs.</p><button class="small-btn" data-workcell="Product Discovery Machine">Create research task →</button></article>
+          <article class="machine-card"><span>02 · MANUFACTURING</span><h3>Product Manufacturing Machine</h3><p>Digital planners, printable PDFs, templates, ebooks, artwork, bundles and physical/POD production briefs.</p><button class="small-btn" data-workcell="Product Manufacturing Machine">Create production task →</button></article>
+          <article class="machine-card"><span>03 · QUALITY</span><h3>Quality Control Machine</h3><p>Spelling, layout, file integrity, image dimensions, usability, product completeness and rights review.</p><button class="small-btn" data-workcell="Quality Control Machine">Create inspection task →</button></article>
+          <article class="machine-card"><span>04 · MERCHANDISING</span><h3>Product Listing Machine</h3><p>Shopify titles, descriptions, SEO, images, variants, pricing proposals and collections.</p><button class="small-btn" data-workcell="Product Listing Machine">Prepare listing task →</button></article>
+          <article class="machine-card"><span>05 · GROWTH</span><h3>Marketing Machine</h3><p>Campaign concepts, social content, promotional graphics, email drafts and launch calendars.</p><button class="small-btn" data-workcell="Marketing Machine">Create campaign task →</button></article>
+          <article class="machine-card"><span>06 · SALES</span><h3>Sales Growth Machine</h3><p>Conversion and product performance analysis, cart recovery ideas and improvement recommendations.</p><button class="small-btn" data-workcell="Sales Growth Machine">Create sales analysis task →</button></article>
+          <article class="machine-card"><span>07 · FINANCE</span><h3>Finance Machine</h3><p>Verified orders, fees, refunds, supplier costs, landed cost and contribution-margin scenarios.</p><button class="small-btn" data-workcell="Finance Machine">Create finance task →</button></article>
+          <article class="machine-card"><span>08 · CUSTOMER</span><h3>Customer Experience Machine</h3><p>Customer-question analysis, support reply drafts, complaint themes and product feedback.</p><button class="small-btn" data-workcell="Customer Experience Machine">Create customer task →</button></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">END-TO-END WORKFLOW</div><h2>Product-to-Profit pipeline</h2></div><span class="tag amber">OWNER GATE BEFORE LAUNCH</span></div>
+        <div class="profit-pipeline">
+          <div><b>01</b><strong>Research</strong><small>Demand & competition</small></div><i>→</i>
+          <div><b>02</b><strong>Plan</strong><small>Product brief</small></div><i>→</i>
+          <div><b>03</b><strong>Manufacture</strong><small>Digital / physical</small></div><i>→</i>
+          <div><b>04</b><strong>Inspect</strong><small>Quality & rights</small></div><i>→</i>
+          <div><b>05</b><strong>Merchandise</strong><small>Listing & pricing</small></div><i>→</i>
+          <div class="pipeline-gate"><b>06</b><strong>Approval Airlock</strong><small>Owner decision</small></div><i>→</i>
+          <div><b>07</b><strong>Launch</strong><small>Approved actions only</small></div><i>→</i>
+          <div><b>08</b><strong>Measure</strong><small>Verified outcomes</small></div>
+        </div>
         <div class="section-heading"><div><div class="eyebrow">ASSEMBLY LINE</div><h2>Production stages</h2></div><span class="tag amber">MANUAL QUEUE · SAFE MODE</span></div>
         <div class="assembly-line" id="assembly-line"></div>
-        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">10 AGENT ROLES</span></div>
+        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">13 AGENT ROLES</span></div>
         <div id="minion-fleet" class="agent-grid"></div>
         <div class="section-heading"><div><div class="eyebrow">PRODUCT FACTORY</div><h2>Product catalog</h2></div><span class="tag green">DRAFT CATALOG</span></div>
         <div id="factory-products" class="factory-products"></div>
