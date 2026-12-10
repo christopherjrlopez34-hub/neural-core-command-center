@@ -8,118 +8,21 @@ datasource db {
 }
 
 model Session {
-  id            String    @id
-  shop          String
-  state         String
-  isOnline      Boolean   @default(false)
-  scope         String?
-  expires       DateTime?
-  accessToken   String
-  userId        BigInt?
-  firstName     String?
-  lastName      String?
-  email         String?
-  accountOwner  Boolean   @default(false)
-  locale        String?
-  collaborator  Boolean?  @default(false)
-  emailVerified Boolean?  @default(false)
-  refreshToken String?
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
   refreshTokenExpires DateTime?
-}
-
-model Agent {
-  id          String   @id @default(cuid())
-  shop        String
-  slug        String
-  name        String
-  department  String
-  mission     String
-  status      String   @default("STAGED")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([shop, slug])
-  @@index([shop, status])
-}
-
-model Task {
-  id             String     @id @default(cuid())
-  shop           String
-  title          String
-  description    String     @default("")
-  agentSlug      String     @default("boss-ai-ceo")
-  priority       String     @default("NORMAL")
-  status         String     @default("OPEN")
-  progress       Int        @default(0)
-  dueAt          DateTime?
-  idempotencyKey String?
-  createdBy      String     @default("shop-owner")
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-  approvals      Approval[] @relation("TaskApprovals")
-
-  @@unique([shop, idempotencyKey])
-  @@index([shop, status, priority])
-  @@index([shop, createdAt])
-}
-
-model Approval {
-  id          String   @id @default(cuid())
-  shop        String
-  taskId      String?
-  actionType  String
-  summary     String
-  payload     String   @default("{}")
-  status      String   @default("PENDING")
-  requestedBy String   @default("boss-ai-ceo")
-  decidedBy   String?
-  decisionNote String?
-  decidedAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  task        Task?    @relation("TaskApprovals", fields: [taskId], references: [id], onDelete: SetNull)
-
-  @@index([shop, status, createdAt])
-  @@index([taskId])
-}
-
-model AuditEvent {
-  id         String   @id @default(cuid())
-  shop       String
-  actor      String
-  action     String
-  entityType String
-  entityId   String
-  details    String   @default("{}")
-  createdAt  DateTime @default(now())
-
-  @@index([shop, createdAt])
-  @@index([entityType, entityId])
-}
-
-model BusinessMemory {
-  id        String   @id @default(cuid())
-  shop      String
-  category  String
-  title     String
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([shop, category])
-}
-
-model WorkflowRun {
-  id          String   @id @default(cuid())
-  shop        String
-  machineSlug String
-  status      String   @default("QUEUED")
-  input       String   @default("{}")
-  output      String   @default("{}")
-  startedAt   DateTime?
-  finishedAt  DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([shop, status, createdAt])
 }
