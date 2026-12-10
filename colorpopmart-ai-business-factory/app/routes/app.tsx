@@ -22,6 +22,8 @@ export default function AppLayout() {
         <Link to="/app/tasks">Task Queue</Link>
         <Link to="/app/finance">Finance &amp; Profit</Link>
         <Link to="/app/audit">Audit Log</Link>
+        <Link to="/app/workflows">Workflow Machines</Link>
+        <Link to="/app/memory">Business Memory</Link>
       </NavMenu>
       <Outlet />
     </AppProvider>
