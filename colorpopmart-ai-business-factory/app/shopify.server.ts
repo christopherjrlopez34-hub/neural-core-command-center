@@ -8,6 +8,7 @@ const shopify = shopifyApp({
   apiSecretKey: process.env.SHOPIFY_API_SECRET ?? "",
   apiVersion: ApiVersion.October26,
   distribution: AppDistribution.SingleMerchant,
+  future: { expiringOfflineAccessTokens: true },
   appUrl: process.env.SHOPIFY_APP_URL ?? "",
   scopes: (process.env.SCOPES ?? "read_products,read_orders").split(",").map((scope) => scope.trim()),
   authPathPrefix: "/auth",

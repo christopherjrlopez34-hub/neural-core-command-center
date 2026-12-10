@@ -1,6 +1,7 @@
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
+import { NexusWorkspace } from "../components/NexusWorkspace";
 
 type Money = { amount: string; currencyCode: string };
 type OrderNode = {
@@ -16,7 +17,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const response = await admin.graphql(
     "query ColorPopMartCommandCenter { shop { name myshopifyDomain currencyCode } productsCount { count } ordersCount { count } orders(first: 8, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt displayFinancialStatus totalPriceSet { shopMoney { amount currencyCode } } } } }"
   );
-  const result = await response.json();
+  const result = await response.json() as { data?: any; errors?: unknown[] };
   if (!response.ok || result.errors) {
     throw new Response("Shopify could not load the command-center data.", { status: 502 });
   }
@@ -32,21 +33,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     recentOrderCount: recentOrders.length,
   };
 }
-
-const agents = [
-  ["Boss AI CEO", "Executive coordination", "DIRECTOR"],
-  ["Product Scout", "Market opportunities", "RESEARCH"],
-  ["Trend Hunter", "Trends and competitors", "RESEARCH"],
-  ["Product Architect", "Product specifications", "DESIGN"],
-  ["Product Designer", "Product assets", "CREATIVE"],
-  ["Content Creator", "Product content", "CREATIVE"],
-  ["Quality Inspector", "Quality and compliance checks", "QUALITY"],
-  ["Listing Specialist", "Shopify listing drafts", "COMMERCE"],
-  ["SEO Specialist", "Search optimization", "GROWTH"],
-  ["Marketing Director", "Campaign planning", "GROWTH"],
-  ["Sales Analyst", "Store performance", "INTELLIGENCE"],
-  ["Finance Controller", "Verified costs and profit", "FINANCE"],
-];
 
 const machines = [
   ["01", "Product Discovery", "Research demand, niches and competition"],
@@ -89,8 +75,9 @@ export default function CommandCenter() {
           <s-grid-item><s-box padding="base" borderRadius="large" background="subdued"><s-text color="subdued">Store connection</s-text><s-heading>Connected</s-heading><s-text color="subdued">{data.shop.myshopifyDomain}</s-text></s-box></s-grid-item>
         </s-grid>
       </s-section>
+      <s-section heading="Live NEXUS workforce"><NexusWorkspace view="overview" /></s-section>
       <s-section heading="Boss AI CEO">
-        <s-box padding="base" borderRadius="large" border>
+        <s-box padding="base" borderRadius="large" border="base">
           <s-stack direction="inline" gap="base" alignItems="center">
             <s-badge tone="success">OWNER CONTROL</s-badge>
             <s-heading>Executive command hub</s-heading>
@@ -99,18 +86,13 @@ export default function CommandCenter() {
           <s-paragraph>Current rule: prepare autonomously; ask the owner before high-impact actions.</s-paragraph>
         </s-box>
       </s-section>
-      <s-section heading="Agent fleet">
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
-          {agents.map(([name, role, team]) => <s-grid-item key={name}><s-box padding="base" borderRadius="large" border><s-stack direction="inline" justifyContent="space-between" alignItems="center"><s-heading>{name}</s-heading><s-badge>{team}</s-badge></s-stack><s-text color="subdued">{role}</s-text><s-text color="subdued">Configured role · execution requires backend worker</s-text></s-box></s-grid-item>)}
-        </s-grid>
-      </s-section>
       <s-section heading="Automated business machines">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(220px, 1fr))" gap="base">
-          {machines.map(([number, name, description]) => <s-grid-item key={number}><s-box padding="base" borderRadius="large" border><s-text color="subdued">{number} / MACHINE</s-text><s-heading>{name}</s-heading><s-paragraph>{description}</s-paragraph><s-badge tone="info">Workflow design</s-badge></s-box></s-grid-item>)}
+          {machines.map(([number, name, description]) => <s-grid-item key={number}><s-box padding="base" borderRadius="large" border="base"><s-text color="subdued">{number} / MACHINE</s-text><s-heading>{name}</s-heading><s-paragraph>{description}</s-paragraph><s-badge tone="info">Workflow design</s-badge></s-box></s-grid-item>)}
         </s-grid>
       </s-section>
       <s-section heading="Latest Shopify orders">
-        {data.recentOrders.length === 0 ? <s-empty-state heading="No orders yet" description="New Shopify orders will appear here once the store receives them." /> :
+        {data.recentOrders.length === 0 ? <s-empty-state heading="No orders yet"><s-text slot="subheading">New Shopify orders will appear here once the store receives them.</s-text></s-empty-state> :
           <s-table>
             <s-table-header-row><s-table-header listSlot="primary">Order</s-table-header><s-table-header>Created</s-table-header><s-table-header>Status</s-table-header><s-table-header listSlot="secondary">Total</s-table-header></s-table-header-row>
             <s-table-body>
@@ -119,9 +101,7 @@ export default function CommandCenter() {
           </s-table>
         }
       </s-section>
-      <s-section heading="Navigation roadmap">
-        <s-paragraph>Agent Fleet · AI Factory · Product Research · Product Studio · Product Library · Shopify Listings · Marketing Center · Sales Intelligence · Customer Service · Finance &amp; Profit · Workflow Machines · Task Queue · Approval Airlock · Business Intelligence · Settings &amp; Integrations.</s-paragraph>
-      </s-section>
+      <s-section heading="Explore your operating system"><s-paragraph>Agent Fleet · AI Factory · Product Research · Product Studio · Product Library · Shopify Listings · Marketing Center · Sales Intelligence · Customer Service · Finance &amp; Profit · Workflow Machines · Task Queue · Approval Airlock · Business Goals &amp; Memory · Business Intelligence · Settings &amp; Integrations.</s-paragraph></s-section>
     </s-page>
   );
 }
