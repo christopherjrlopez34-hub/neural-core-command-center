@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canva Executive Studio — Shopify AI Business Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canva: {
+              teal: '#00C4CC',
+              purple: '#7D2AE8',
+              violet: '#5A189A',
+              navy: '#0F172A',
+              canvas: '#F4F6FA',
+              card: '#FFFFFF',
+              ink: '#0D1216',
+              muted: '#5E6C84'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F6FA;
+      color: #0D1216;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canva-gradient {
+      background: linear-gradient(135deg, #00C4CC 0%, #5B6EE1 52%, #7D2AE8 100%);
+    }
+    .canva-gradient-subtle {
+      background: linear-gradient(135deg, rgba(0, 196, 204, 0.1) 0%, rgba(125, 42, 232, 0.1) 100%);
+    }
+    .studio-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -4px rgba(13, 18, 22, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .studio-card:hover {
+      border-color: #CBD5E1;
+      box-shadow: 0 10px 28px -6px rgba(125, 42, 232, 0.12);
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-canva-canvas text-canva-ink selection:bg-purple-500/20 selection:text-purple-900">
+
+  <!-- Top Canva Executive Studio Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl canva-gradient flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0 text-white font-display font-extrabold text-lg">
+          C
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-display font-extrabold tracking-tight text-slate-900 truncate">
+              CANVA EXECUTIVE COMMAND STUDIO
+            </h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 live-dot"></span>
+              SHOPIFY LIVE OPS
+            </span>
+          </div>
+          <p id="auth-operator-id" class="text-[11px] font-mono text-slate-500 truncate">Connecting Operator Workspace...</p>
+        </div>
+      </div>
+
+      <!-- Global Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Pending Signoffs Pill -->
+        <button onclick="switchTab('signoffs')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-amber-500 live-dot"></span>
+          <span>Signoffs: <strong id="header-pending-count" class="font-mono">0</strong></span>
+        </button>
+
+        <!-- Global Survival Mode Switch -->
+        <button id="global-survival-btn" onclick="toggleGlobalSurvivalMode()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer" title="Toggle Survival Mode across all 9 AI agents">
+          <span id="survival-indicator" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="hidden md:inline">Posture:</span>
+          <span id="survival-label" class="font-mono text-emerald-700">STANDARD</span>
+        </button>
+
+        <!-- Boss AI Auto-Pilot Quick Toggle -->
+        <button id="header-autopilot-btn" onclick="toggleBossAutoMode()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold transition cursor-pointer" title="Toggle Boss AI Auto-Pilot vs Guardrail Approval Mode">
+          <span id="header-autopilot-dot" class="w-2 h-2 rounded-full bg-purple-600"></span>
+          <span>Boss AI: <strong id="header-autopilot-label" class="font-mono">GUARDRAIL</strong></span>
+        </button>
+
+        <!-- Export Canva Presentation Deck Button -->
+        <button onclick="switchTab('canva-deck')" class="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl canva-gradient text-white font-semibold text-xs shadow-sm hover:opacity-95 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
+          </svg>
+          <span>Canva Deck Export</span>
+        </button>
+
+        <!-- Record Entry CTA -->
+        <button onclick="openTransactionModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Record Entry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Sub-Navigation Tabs -->
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 py-2">
+      <button data-tab="overview" onclick="switchTab('overview')" class="nav-tab active px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap bg-purple-600 text-white shadow-sm cursor-pointer">
+        Executive Board
+      </button>
+      <button data-tab="boss-ai" onclick="switchTab('boss-ai')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+        <span>Boss AI Overseer</span>
+        <span id="boss-escalation-badge" class="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 font-mono text-[10px] font-bold">7 DEPT</span>
+      </button>
+      <button data-tab="ledger" onclick="switchTab('ledger')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer">
+        Profit &amp; Expense Ledger
+      </button>
+      <button data-tab="agents" onclick="switchTab('agents')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer">
+        9-Agent Workforce
+      </button>
+      <button data-tab="signoffs" onclick="switchTab('signoffs')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+        <span>CEO Signoff Gates</span>
+        <span id="tab-pending-badge" class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">0</span>
+      </button>
+      <button data-tab="canva-deck" onclick="switchTab('canva-deck')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer">
+        Canva Presentation &amp; Import Export
+      </button>
+      <button data-tab="briefing" onclick="switchTab('briefing')" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer">
+        Daily Briefing &amp; Audit Log
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: EXECUTIVE PROFIT WATERFALL KPI STRIP                       -->
+    <!-- ===================================================================== -->
+    <section aria-label="Executive Profit Waterfall">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full canva-gradient"></span>
+          <h2 class="text-xs font-display font-bold uppercase tracking-wider text-slate-600">Shopify Unit Economics &amp; Profit Waterfall</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-600">
+          <span>Contribution Margin: <strong id="kpi-contrib-margin" class="text-teal-700">0.0%</strong></span>
+          <span>•</span>
+          <span>Net Margin: <strong id="kpi-net-margin" class="text-purple-700">0.0%</strong></span>
+          <span>•</span>
+          <span>Blended ROAS: <strong id="kpi-roas" class="text-slate-900">0.00x</strong></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <!-- Gross Revenue -->
+        <div class="studio-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+            <span>GROSS REVENUE</span>
+            <span class="text-teal-600 font-mono">+100%</span>
+          </div>
+          <div id="kpi-gross-rev" class="text-lg sm:text-xl font-extrabold font-mono text-slate-900 tracking-tight">$0.00</div>
+          <div id="kpi-order-count" class="text-[11px] text-slate-500 mt-1 font-mono">0 settled entries</div>
+        </div>
+
+        <!-- Discounts & Refunds -->
+        <div class="studio-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+            <span>DISCOUNTS / REFUNDS</span>
+            <span id="kpi-disc-pct" class="text-amber-600 font-mono">0.0%</span>
+          </div>
+          <div id="kpi-discounts" class="text-lg sm:text-xl font-extrabold font-mono text-amber-600 tracking-tight">-$0.00</div>
+          <div class="text-[11px] text-slate-500 mt-1">Promo &amp; return leakage</div>
+        </div>
+
+        <!-- Product COGS -->
+        <div class="studio-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+            <span>PRODUCT COGS</span>
+            <span id="kpi-cogs-pct" class="text-slate-500 font-mono">0.0%</span>
+          </div>
+          <div id="kpi-cogs" class="text-lg sm:text-xl font-extrabold font-mono text-slate-800 tracking-tight">-$0.00</div>
+          <div class="text-[11px] text-slate-500 mt-1">Landed unit cost</div>
+        </div>
+
+        <!-- Shipping & Taxes -->
+        <div class="studio-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+            <span>SHIPPING &amp; TAXES</span>
+            <span id="kpi-ship-pct" class="text-slate-500 font-mono">0.0%</span>
+          </div>
+          <div id="kpi-shipping" class="text-lg sm:text-xl font-extrabold font-mono text-slate-800 tracking-tight">-$0.00</div>
+          <div class="text-[11px] text-slate-500 mt-1">Carrier, tax &amp; gateway</div>
+        </div>
+
+        <!-- Paid Ad Spend -->
+        <div class="studio-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+            <span>PAID AD SPEND</span>
+            <span id="kpi-ad-pct" class="text-purple-600 font-mono">0.0%</span>
+          </div>
+          <div id="kpi-adspend" class="text-lg sm:text-xl font-extrabold font-mono text-purple-700 tracking-tight">-$0.00</div>
+          <div class="text-[11px] text-slate-500 mt-1">Acquisition media spend</div>
+        </div>
+
+        <!-- Actual Net Profit -->
+        <div class="rounded-2xl p-4 canva-gradient text-white shadow-lg shadow-purple-500/20">
+          <div class="flex items-center justify-between text-[11px] font-bold text-white/90 mb-1">
+            <span>ACTUAL NET PROFIT</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/20 text-white font-mono text-[10px]">NET</span>
+          </div>
+          <div id="kpi-net-profit" class="text-lg sm:text-xl font-extrabold font-mono text-white tracking-tight">$0.00</div>
+          <div class="text-[11px] text-white/85 mt-1">True bottom-line cashflow</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB VIEW 1: EXECUTIVE BOARD (COMPOSITE OVERVIEW)                      -->
+    <!-- ===================================================================== -->
+    <div id="view-overview" class="tab-view space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: CEO Signoff Gates + Recent Ledger -->
+        <div class="xl:col-span-7 space-y-6">
+          <!-- Human CEO Signoff Gates Card -->
+          <div class="studio-card rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-display font-bold text-slate-900">Human CEO Signoff Gates</h3>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800">MANUAL AUTH REQUIRED</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">High-impact actions remain locked until you explicitly authorize or reject them.</p>
+              </div>
+              <button onclick="openSignoffModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer shrink-0">
+                + Queue Signoff Gate
+              </button>
+            </div>
+
+            <div id="overview-signoff-list" class="divide-y divide-slate-100 mt-2 max-h-[360px] overflow-y-auto">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Recent Financial Ledger Entries -->
+          <div class="studio-card rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h3 class="text-base font-display font-bold text-slate-900">Recent Profit &amp; Expense Ledger</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Exact dollar audit trail across orders, COGS, fulfillment, and ad spend.</p>
+              </div>
+              <button onclick="switchTab('ledger')" class="text-xs font-bold text-purple-600 hover:text-purple-700 cursor-pointer">
+                Open Full Ledger &rarr;
+              </button>
+            </div>
+            <div class="overflow-x-auto mt-3">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-mono uppercase text-slate-500">
+                    <th class="py-2.5 pr-3">Reference / Description</th>
+                    <th class="py-2.5 px-3 text-right">Gross Rev</th>
+                    <th class="py-2.5 px-3 text-right">Deductions</th>
+                    <th class="py-2.5 pl-3 text-right">Net Impact</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-ledger-tbody" class="divide-y divide-slate-100 text-xs">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: 9-Agent Matrix + Daily Briefing & Canva Export Shortcut -->
+        <div class="xl:col-span-5 space-y-6">
+          <!-- 9-Agent Autonomous OS Summary -->
+          <div class="studio-card rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h3 class="text-base font-display font-bold text-slate-900">9-Agent Autonomous Workforce</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Specialized divisions with Active, Survival &amp; Hibernated states</p>
+              </div>
+              <button onclick="switchTab('agents')" class="text-xs font-bold text-teal-600 hover:text-teal-700 cursor-pointer">
+                Manage Fleet &rarr;
+              </button>
+            </div>
+            <div id="overview-agents-grid" class="grid grid-cols-1 gap-2.5 mt-4">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Daily CEO Briefing & Canva Slide Deck Card -->
+          <div class="studio-card rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-base font-display font-bold text-slate-900">Daily CEO Briefing</h3>
+                <p id="briefing-timestamp" class="text-[11px] font-mono text-slate-500 mt-0.5">Live telemetry synthesis</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="switchTab('canva-deck')" class="px-3 py-1.5 rounded-xl canva-gradient-subtle border border-purple-200 text-purple-700 text-xs font-bold transition cursor-pointer">
+                  Canva Slides
+                </button>
+                <button onclick="generateDailyBriefing(true)" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                  Refresh
+                </button>
+              </div>
+            </div>
+            <div id="overview-briefing-content" class="mt-3 text-xs text-slate-700 space-y-3 leading-relaxed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB VIEW 1B: BOSS AI OVERSEER — CENTRAL COMMAND & GATEKEEPER          -->
+    <!-- ===================================================================== -->
+    <div id="view-boss-ai" class="tab-view hidden space-y-6">
+      <!-- Top Summary Cards: 4 Core Boss AI Functions -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="studio-card rounded-2xl p-4">
+          <div class="text-[10px] font-mono font-bold uppercase text-purple-600">01 • Central Command Chat</div>
+          <div class="text-sm font-display font-bold text-slate-900 mt-1">Unified Goal &amp; Workflow Hub</div>
+          <p class="text-xs text-slate-600 mt-1">Issue directives, ask telemetry questions, or trigger cross-department workflows in one chat.</p>
+        </div>
+        <div class="studio-card rounded-2xl p-4">
+          <div class="text-[10px] font-mono font-bold uppercase text-amber-600">02 • Approval Guardrails</div>
+          <div class="text-sm font-display font-bold text-slate-900 mt-1">CEO Signoff Gate Enforcement</div>
+          <p class="text-xs text-slate-600 mt-1">High-impact spend, price shifts, refunds, or capacity scaling routes to CEO Signoff Gates.</p>
+        </div>
+        <div class="studio-card rounded-2xl p-4">
+          <div class="text-[10px] font-mono font-bold uppercase text-teal-700">03 • Cross-Department Routing</div>
+          <div class="text-sm font-display font-bold text-slate-900 mt-1">7-Department Lead Dispatch</div>
+          <p class="text-xs text-slate-600 mt-1">Routes tasks to Sales, Deals, Marketing, Customer Service, Operations, Back Office, or Intelligence.</p>
+        </div>
+        <div class="studio-card rounded-2xl p-4">
+          <div class="text-[10px] font-mono font-bold uppercase text-red-600">04 • Error Escalation</div>
+          <div class="text-sm font-display font-bold text-slate-900 mt-1">Tech Guy &amp; Supervisor Triage</div>
+          <p class="text-xs text-slate-600 mt-1">Steps in with Tech Guy &amp; department supervisors when worker bots hit unresolved errors.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: Boss AI Central Command Chat -->
+        <div class="xl:col-span-7 studio-card rounded-2xl p-5 sm:p-6 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full canva-gradient live-dot"></span>
+                <h2 class="text-lg font-display font-bold text-slate-900">Boss AI Overseer — Central Command Chat</h2>
+              </div>
+              <p id="boss-mode-subtitle" class="text-xs text-slate-500 mt-0.5">Commands involving budget spend, pricing, scaling, or refunds automatically lock behind CEO approval guardrails.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="boss-auto-mode-btn" onclick="toggleBossAutoMode()" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-xs font-bold text-purple-800 transition cursor-pointer">
+                Mode: GUARDRAIL
+              </button>
+              <button onclick="runBossAutoCycle()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer">
+                Run Auto Cycle
+              </button>
+              <button onclick="clearBossChat()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">
+                Reset Thread
+              </button>
+            </div>
+          </div>
+
+          <div id="full-briefing-report" class="mt-4 flex-1 bg-slate-900 text-slate-100 rounded-2xl p-4 font-mono text-xs whitespace-pre-wrap leading-relaxed overflow-y-auto max-h-[540px]">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Persistent Operations & Audit Log -->
+        <div class="lg:col-span-6 studio-card rounded-2xl p-5 sm:p-6 flex flex-col">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-lg font-display font-bold text-slate-900">Persistent Operations Audit Log</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Immutable chronological trail of agent cycles, ledger commits, and CEO approvals.</p>
+            </div>
+            <button onclick="openAuditNoteModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white transition cursor-pointer">
+              + Log Directive
+            </button>
+          </div>
+
+          <div id="audit-log-feed" class="mt-4 space-y-2.5 overflow-y-auto max-h-[540px] pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: RECORD FINANCIAL TRANSACTION / EXPENSE                         -->
+  <!-- ======================================================================= -->
+  <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-display font-bold text-slate-900">Record Financial Ledger Entry</h3>
+        <button onclick="closeModal('modal-transaction')" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <form id="modal-ledger-form" onsubmit="handleLedgerSubmit(event, 'modal')" class="space-y-4 mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Classification</label>
+            <select name="type" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-purple-500 focus:outline-none">
+              <option value="ORDER">Shopify Order / Payout</option>
+              <option value="AD_SPEND">Paid Ad Spend</option>
+              <option value="COGS_BATCH">COGS / Supplier Invoice</option>
+              <option value="OPERATING">Shipping, Tax &amp; Gateway Fees</option>
+              <option value="REFUND">Refund / Discount Adjustment</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Reference / Order #</label>
+            <input type="text" name="description" required placeholder="e.g., Shopify Order #1084" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-teal-700 mb-1">Gross Revenue ($)</label>
+            <input type="number" step="0.01" min="0" name="grossRevenue" value="0.00" oninput="previewModalNet()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-amber-700 mb-1">Discounts / Refunds ($)</label>
+            <input type="number" step="0.01" min="0" name="discounts" value="0.00" oninput="previewModalNet()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Product COGS ($)</label>
+            <input type="number" step="0.01" min="0" name="cogs" value="0.00" oninput="previewModalNet()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Shipping &amp; Taxes ($)</label>
+            <input type="number" step="0.01" min="0" name="shippingTaxes" value="0.00" oninput="previewModalNet()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-purple-700 mb-1">Paid Ad Spend ($)</label>
+            <input type="number" step="0.01" min="0" name="adSpend" value="0.00" oninput="previewModalNet()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-purple-500 focus:outline-none" />
+          </div>
+          <div class="bg-slate-900 rounded-xl p-2.5 flex flex-col justify-center">
+            <span class="text-[10px] font-mono text-slate-400">NET IMPACT</span>
+            <span id="modal-net-preview" class="text-sm font-bold font-mono text-emerald-400">$0.00</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-transaction')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl canva-gradient text-white text-xs font-bold cursor-pointer">Commit to Ledger</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: QUEUE HUMAN CEO SIGNOFF GATE                                   -->
+  <!-- ======================================================================= -->
+  <div id="modal-signoff" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-display font-bold text-slate-900">Queue Human CEO Signoff Gate</h3>
+        <button onclick="closeModal('modal-signoff')" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <form id="modal-signoff-form" onsubmit="handleCreateSignoff(event)" class="space-y-4 mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gate Category</label>
+            <select name="category" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-amber-500 focus:outline-none">
+              <option value="PRICE_CHANGE">Material Price Change</option>
+              <option value="AD_SPEND">Ad Spend Commitment</option>
+              <option value="REFUND">Customer Refund / Credit</option>
+              <option value="FINANCIAL_SETTING">Financial / Payout Setting Edit</option>
+              <option value="PUBLISHING">Product / Ad Campaign Publishing</option>
+              <option value="CUSTOMER_COMMITMENT">Sensitive Customer Commitment</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Requesting Agent</label>
+            <select name="agentRole" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-amber-500 focus:outline-none">
+              <option value="MARKETING">MARKETING</option>
+              <option value="CFO">CFO</option>
+              <option value="SALES">SALES</option>
+              <option value="BUILDER">BUILDER</option>
+              <option value="SUPPORT">SUPPORT</option>
+              <option value="FULFILLMENT">FULFILLMENT</option>
+              <option value="SCOUT">SCOUT</option>
+              <option value="DESIGNER">DESIGNER</option>
+              <option value="CEO ASSISTANT">CEO ASSISTANT</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Action Title</label>
+          <input type="text" name="title" required placeholder="e.g., Increase Meta Prospecting Cap to $450/day" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-amber-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Financial Exposure ($)</label>
+            <input type="number" step="0.01" min="0" name="financialImpact" value="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:border-amber-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Risk Level</label>
+            <select name="riskLevel" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-amber-500 focus:outline-none">
+              <option value="HIGH">HIGH — Direct Capital / Margin Impact</option>
+              <option value="MEDIUM">MEDIUM — Storefront / Brand Visibility</option>
+              <option value="CRITICAL">CRITICAL — Irreversible Policy / Payout</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Operational Rationale &amp; Payload Details</label>
+          <textarea name="rationale" rows="3" required placeholder="Specify SKU IDs, exact price deltas, campaign targets, or order justification..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-amber-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-signoff')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">Place in CEO Queue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: ASSIGN TASK TO AGENT                                           -->
+  <!-- ======================================================================= -->
+  <div id="modal-agent-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-agent-task-title" class="text-base font-display font-bold text-slate-900">Dispatch Agent Directive</h3>
+        <button onclick="closeModal('modal-agent-task')" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <form id="modal-agent-task-form" onsubmit="handleAssignAgentTask(event)" class="space-y-4 mt-4">
+        <input type="hidden" name="agentRole" id="task-agent-role" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Directive / Task Specification</label>
+          <input type="text" name="taskTitle" required placeholder="e.g., Audit top 10 SKUs for shipping weight variance" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-purple-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Requires CEO Signoff Gate Before Execution?</label>
+          <select name="requiresGate" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:border-purple-500 focus:outline-none">
+            <option value="NO">No — Autonomous Execution Permitted</option>
+            <option value="YES">Yes — Route Output to CEO Signoff Gate</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-agent-task')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl canva-gradient text-white text-xs font-bold cursor-pointer">Dispatch Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: MANUAL EXECUTIVE AUDIT LOG NOTE                                -->
+  <!-- ======================================================================= -->
+  <div id="modal-audit" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-display font-bold text-slate-900">Record Executive Audit Note</h3>
+        <button onclick="closeModal('modal-audit')" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="handleCreateAuditNote(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Division / Actor</label>
+          <select name="actor" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900">
+            <option value="HUMAN CEO">HUMAN CEO</option>
+            <option value="CEO ASSISTANT">CEO ASSISTANT</option>
+            <option value="CFO">CFO</option>
+            <option value="SCOUT">SCOUT</option>
+            <option value="BUILDER">BUILDER</option>
+            <option value="DESIGNER">DESIGNER</option>
+            <option value="MARKETING">MARKETING</option>
+            <option value="SALES">SALES</option>
+            <option value="SUPPORT">SUPPORT</option>
+            <option value="FULFILLMENT">FULFILLMENT</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Operational Outcome / Directive</label>
+          <textarea name="message" rows="3" required placeholder="Record verified operational milestone, supplier negotiation, or Shopify update..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-audit')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Save to Audit Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: ESCALATE UNRESOLVED WORKER BOT ERROR TO TECH GUY & BOSS AI    -->
+  <!-- ======================================================================= -->
+  <div id="modal-escalation" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-display font-bold text-slate-900">Escalate Worker Bot Error</h3>
+        <button onclick="closeModal('modal-escalation')" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="handleCreateEscalation(event)" class="space-y-4 mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Affected Department</label>
+            <select name="department" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900">
+              <option value="Operations">Operations</option>
+              <option value="Sales">Sales</option>
+              <option value="Deals">Deals</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Customer Service">Customer Service</option>
+              <option value="Back Office">Back Office</option>
+              <option value="Intelligence">Intelligence</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Severity</label>
+            <select name="severity" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900">
+              <option value="HIGH">HIGH — Bot Halted / Needs Tech Guy</option>
+              <option value="CRITICAL">CRITICAL — Checkout / Ledger / Ad Risk</option>
+              <option value="MEDIUM">MEDIUM — Retry Exhausted</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Error Summary &amp; Bot Context</label>
+          <textarea name="errorSummary" rows="3" required placeholder="e.g., Worker bot failed 3x syncing Shopify fulfillment webhook; supervisor requests Tech Guy & Boss AI intervention." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-escalation')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer">Escalate to Boss AI &amp; Tech Guy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- FIREBASE & APPLICATION ENGINE                                           -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const AGENT_BLUEPRINTS = [
+      {
+        role: 'SCOUT',
+        title: 'Market & Supplier Intelligence',
+        mandate: 'Tracks competitor pricing deltas, supplier lead times, and high-margin SKU opportunities.',
+        defaultTask: 'Monitoring category margin benchmarks & supplier cost stability'
+      },
+      {
+        role: 'BUILDER',
+        title: 'Storefront & Checkout Engineering',
+        mandate: 'Maintains Shopify theme integrity, checkout conversion speed, and webhook reliability.',
+        defaultTask: 'Verifying checkout latency & Shopify webhook health'
+      },
+      {
+        role: 'DESIGNER',
+        title: 'Brand & Conversion Creative (Canva Studio)',
+        mandate: 'Produces high-converting PDP visual assets, ad creative variants, and brand consistency.',
+        defaultTask: 'Optimizing hero PDP visual hierarchy & Canva creative templates'
+      },
+      {
+        role: 'MARKETING',
+        title: 'Paid Acquisition & Retention',
+        mandate: 'Manages ROAS targets, media allocation proposals, and lifecycle email flows.',
+        defaultTask: 'Evaluating blended MER & preparing campaign scale proposals'
+      },
+      {
+        role: 'SALES',
+        title: 'AOV Expansion & Merchandising',
+        mandate: 'Architects post-purchase upsells, volume bundles, and tiered cart thresholds.',
+        defaultTask: 'Analyzing cart attachment rates & bundle margin elasticity'
+      },
+      {
+        role: 'SUPPORT',
+        title: 'Customer Experience & Retention',
+        mandate: 'Resolves order inquiries, tracks WISMO tickets, and escalates refund requests to CEO gates.',
+        defaultTask: 'Triaging open customer tickets & flagging refund requests'
+      },
+      {
+        role: 'FULFILLMENT',
+        title: '3PL Logistics & Inventory Control',
+        mandate: 'Monitors warehouse SLA compliance, tracking sync, and low-stock reorder thresholds.',
+        defaultTask: 'Auditing carrier transit times & SKU safety stock levels'
+      },
+      {
+        role: 'CFO',
+        title: 'Treasury, Unit Economics & Risk',
+        mandate: 'Enforces contribution margin floors, reconciles Shopify payouts, and flags cash burn.',
+        defaultTask: 'Reconciling net profit waterfall & enforcing survival guardrails'
+      },
+      {
+        role: 'CEO ASSISTANT',
+        title: 'Executive Synthesis & Gatekeeper',
+        mandate: 'Compiles daily CEO briefings, routes high-risk actions to Signoff Gates, and logs audits.',
+        defaultTask: 'Synthesizing cross-agent telemetry & enforcing CEO signoff rules'
+      }
+    ];
+
+    const state = {
+      user: null,
+      userId: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'canva-shopify-command',
+      db: null,
+      auth: null,
+      ledger: [],
+      agents: {},
+      signoffs: [],
+      auditLogs: [],
+      bossMessages: [],
+      escalations: [],
+      bossAutoMode: false,
+      globalSurvivalMode: false,
+      signoffFilter: 'ALL',
+      activeTab: 'overview'
+    };
+
+    // Canonical Seven Departments for Boss AI Overseer Routing
+    const SEVEN_DEPARTMENTS = [
+      { name: 'Sales', lead: 'Sales Lead', scope: 'Orders, AOV bundles, upsells & revenue conversion' },
+      { name: 'Deals', lead: 'Deals Lead', scope: 'Promotions, flash offers, supplier terms & discount guardrails' },
+      { name: 'Marketing', lead: 'Marketing Lead', scope: 'Paid acquisition, ROAS pacing, campaigns & retention flows' },
+      { name: 'Customer Service', lead: 'CS Lead', scope: 'Buyer support, WISMO tickets & refund gate escalations' },
+      { name: 'Operations', lead: 'Ops Supervisor + Tech Guy', scope: 'Shopify fulfillment, 3PL workflows, webhooks & bot stability' },
+      { name: 'Back Office', lead: 'Back Office Lead', scope: 'COGS, shipping/taxes, payouts, net profit & compliance' },
+      { name: 'Intelligence', lead: 'Intelligence Lead', scope: 'Market signals, SKU telemetry, anomaly detection & briefings' }
+    ];
+
+    // Guardrail Keyword Rules Requiring Explicit Human CEO Signoff
+    const APPROVAL_GUARDRAIL_RULES = [
+      { category: 'AD_SPEND', keywords: ['ad spend', 'budget', 'spend', 'roas cap', 'meta ads', 'google ads', 'media'] },
+      { category: 'PRICE_CHANGE', keywords: ['price', 'pricing', 'discount', 'promo', 'markdown', 'bundle price'] },
+      { category: 'REFUND', keywords: ['refund', 'chargeback', 'credit memo', 'write-off'] },
+      { category: 'PUBLISHING', keywords: ['publish', 'launch campaign', 'scale workspace', 'scale capacity', 'auto-scale', 'push live'] },
+      { category: 'FINANCIAL_SETTING', keywords: ['payout', 'bank', 'tax rate', 'financial setting', 'margin floor'] }
+    ];
+        teal: 'border-teal-300 bg-white text-teal-900',
+        amber: 'border-amber-300 bg-white text-amber-900',
+        crimson: 'border-red-300 bg-white text-red-900',
+        purple: 'border-purple-300 bg-white text-purple-900'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[tone] || colors.teal}`;
+      el.innerHTML = `<span>${escapeHTML(message)}</span><button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-700 font-bold">&times;</button>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        if (el.parentElement) el.remove();
+      }, 4200);
+    };
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function userCol(collectionName) {
+      return collection(state.db, 'artifacts', state.appId, 'users', state.userId, collectionName);
+    }
+
+    function userDoc(collectionName, docId) {
+      return doc(state.db, 'artifacts', state.appId, 'users', state.userId, collectionName, docId);
+    }
+
+    async function initCommandCenter() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          throw new Error('Firebase configuration missing from environment.');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        state.auth = getAuth(app);
+        state.db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(state.auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(state.auth);
+        }
+
+        onAuthStateChanged(state.auth, async (user) => {
+          if (!user) return;
+          state.user = user;
+          state.userId = user.uid;
+          document.getElementById('auth-operator-id').textContent = `OPERATOR ID: ${state.userId}`;
+          attachRealtimeListeners();
+        });
+      } catch (err) {
+        console.error('Initialization error:', err);
+        document.getElementById('auth-operator-id').textContent = `AUTH ERROR: ${err.message}`;
+        showToast(`System initialization error: ${err.message}`, 'crimson');
+      }
+    }
+
+    function attachRealtimeListeners() {
+      if (!state.user) return;
+
+      onSnapshot(
+        userCol('ledger'),
+        (snap) => {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          state.ledger = items;
+          recalculateFinancials();
+          renderLedgerTable();
+          generateDailyBriefing(false);
+          renderCanvaPresentationDeck();
+        },
+        (err) => {
+          console.error('Ledger snapshot error:', err);
+          showToast('Error syncing financial ledger.', 'crimson');
+        }
+      );
+
+      let seededAgents = false;
+      onSnapshot(
+        userCol('agents'),
+        async (snap) => {
+          const map = {};
+          snap.forEach((d) => {
+            map[d.id] = { id: d.id, ...d.data() };
+          });
+
+          if (!seededAgents) {
+            seededAgents = true;
+            for (const bp of AGENT_BLUEPRINTS) {
+              if (!map[bp.role]) {
+                await setDoc(userDoc('agents', bp.role), {
+                  role: bp.role,
+                  title: bp.title,
+                  mandate: bp.mandate,
+                  lifecycle: 'ACTIVE',
+                  currentTask: bp.defaultTask,
+                  queueCount: 1,
+                  efficiencyScore: 98,
+                  tasksCompleted: 0,
+                  updatedAtMs: Date.now()
+                });
+              }
+            }
+          }
+
+          state.agents = map;
+          const allSurvival = AGENT_BLUEPRINTS.every((bp) => map[bp.role]?.lifecycle === 'SURVIVAL');
+          state.globalSurvivalMode = allSurvival && Object.keys(map).length > 0;
+          updateSurvivalHeaderUI();
+          renderAgentsBoard();
+          generateDailyBriefing(false);
+          renderCanvaPresentationDeck();
+        },
+        (err) => {
+          console.error('Agents snapshot error:', err);
+          showToast('Error syncing autonomous agent fleet.', 'crimson');
+        }
+      );
+
+      onSnapshot(
+        userCol('signoffs'),
+        (snap) => {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          state.signoffs = items;
+          renderSignoffGates();
+          generateDailyBriefing(false);
+          renderCanvaPresentationDeck();
+        },
+        (err) => {
+          console.error('Signoffs snapshot error:', err);
+          showToast('Error syncing CEO signoff gates.', 'crimson');
+        }
+      );
+
+      onSnapshot(
+        userCol('audit_logs'),
+        (snap) => {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          state.auditLogs = items;
+          renderAuditLogs();
+        },
+        (err) => {
+          console.error('Audit logs snapshot error:', err);
+        }
+      );
+
+      // 5. Boss AI Overseer Chat Listener
+      onSnapshot(
+        userCol('boss_chat'),
+        (snap) => {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+          state.bossMessages = items;
+          renderBossChat();
+          renderBossDepartments();
+        },
+        (err) => {
+          console.error('Boss chat snapshot error:', err);
+        }
+      );
+
+      // 6. Boss AI Error Escalations Listener
+      onSnapshot(
+        userCol('escalations'),
+        (snap) => {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          state.escalations = items;
+          renderEscalations();
+        },
+        (err) => {
+          console.error('Escalations snapshot error:', err);
+        }
+      );
+    }
+
+    async function recordAuditLog(actor, actionType, message) {
+      if (!state.user) return;
+      try {
+        await addDoc(userCol('audit_logs'), {
+          actor,
+          actionType,
+          message,
+          createdAtMs: Date.now(),
+          timestamp: serverTimestamp()
+        });
+      } catch (err) {
+        console.error('Audit log write failed:', err);
+      }
+    }
+
+    // =========================================================================
+    // 1. FINANCIAL CALCULATIONS & LEDGER
+    // =========================================================================
+    function recalculateFinancials() {
+      let grossRev = 0;
+      let discounts = 0;
+      let cogs = 0;
+      let shippingTaxes = 0;
+      let adSpend = 0;
+
+      for (const item of state.ledger) {
+        grossRev += Number(item.grossRevenue) || 0;
+        discounts += Number(item.discounts) || 0;
+        cogs += Number(item.cogs) || 0;
+        shippingTaxes += Number(item.shippingTaxes) || 0;
+        adSpend += Number(item.adSpend) || 0;
+      }
+
+      const netSales = grossRev - discounts;
+      const actualNetProfit = netSales - cogs - shippingTaxes - adSpend;
+
+      const discPct = grossRev > 0 ? (discounts / grossRev) * 100 : 0;
+      const cogsPct = grossRev > 0 ? (cogs / grossRev) * 100 : 0;
+      const shipPct = grossRev > 0 ? (shippingTaxes / grossRev) * 100 : 0;
+      const adPct = grossRev > 0 ? (adSpend / grossRev) * 100 : 0;
+      const contribMargin = netSales > 0 ? ((netSales - cogs - shippingTaxes) / netSales) * 100 : 0;
+      const netMargin = grossRev > 0 ? (actualNetProfit / grossRev) * 100 : 0;
+      const roas = adSpend > 0 ? grossRev / adSpend : 0;
+
+      document.getElementById('kpi-gross-rev').textContent = fmtUSD(grossRev);
+      document.getElementById('kpi-order-count').textContent = `${state.ledger.length} settled entries`;
+      document.getElementById('kpi-discounts').textContent = `-${fmtUSD(discounts)}`;
+      document.getElementById('kpi-disc-pct').textContent = `${discPct.toFixed(1)}%`;
+      document.getElementById('kpi-cogs').textContent = `-${fmtUSD(cogs)}`;
+      document.getElementById('kpi-cogs-pct').textContent = `${cogsPct.toFixed(1)}%`;
+      document.getElementById('kpi-shipping').textContent = `-${fmtUSD(shippingTaxes)}`;
+      document.getElementById('kpi-ship-pct').textContent = `${shipPct.toFixed(1)}%`;
+      document.getElementById('kpi-adspend').textContent = `-${fmtUSD(adSpend)}`;
+      document.getElementById('kpi-ad-pct').textContent = `${adPct.toFixed(1)}%`;
+
+      document.getElementById('kpi-net-profit').textContent = fmtUSD(actualNetProfit);
+      document.getElementById('kpi-contrib-margin').textContent = `${contribMargin.toFixed(1)}%`;
+      document.getElementById('kpi-net-margin').textContent = `${netMargin.toFixed(1)}%`;
+      document.getElementById('kpi-roas').textContent = `${roas.toFixed(2)}x`;
+
+      return { grossRev, discounts, cogs, shippingTaxes, adSpend, actualNetProfit, netMargin, contribMargin, roas };
+    }
+
+    window.previewModalNet = () => {
+      const form = document.getElementById('modal-ledger-form');
+      const gross = parseFloat(form.grossRevenue.value) || 0;
+      const disc = parseFloat(form.discounts.value) || 0;
+      const cogs = parseFloat(form.cogs.value) || 0;
+      const ship = parseFloat(form.shippingTaxes.value) || 0;
+      const ads = parseFloat(form.adSpend.value) || 0;
+      const net = gross - disc - cogs - ship - ads;
+      const el = document.getElementById('modal-net-preview');
+      el.textContent = fmtUSD(net);
+      el.className = `text-sm font-bold font-mono ${net >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+    };
+
+    window.handleLedgerSubmit = async (e, source) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const form = e.target;
+      const description = form.description.value.trim();
+      const type = form.type.value;
+      const grossRevenue = parseFloat(form.grossRevenue.value) || 0;
+      const discounts = parseFloat(form.discounts.value) || 0;
+      const cogs = parseFloat(form.cogs.value) || 0;
+      const shippingTaxes = parseFloat(form.shippingTaxes.value) || 0;
+      const adSpend = parseFloat(form.adSpend.value) || 0;
+      const netProfit = grossRevenue - discounts - cogs - shippingTaxes - adSpend;
+
+      try {
+        await addDoc(userCol('ledger'), {
+          description,
+          type,
+          grossRevenue,
+          discounts,
+          cogs,
+          shippingTaxes,
+          adSpend,
+          netProfit,
+          createdAtMs: Date.now(),
+          timestamp: serverTimestamp()
+        });
+
+        await recordAuditLog(
+          'CFO',
+          'LEDGER_COMMIT',
+          `Recorded ${type}: "${description}" | Gross: ${fmtUSD(grossRevenue)} | Net Impact: ${fmtUSD(netProfit)}`
+        );
+
+        form.reset();
+        if (source === 'modal') {
+          previewModalNet();
+          closeModal('modal-transaction');
+        }
+        showToast(`Committed "${description}" (${fmtUSD(netProfit)} net)`, 'teal');
+      } catch (err) {
+        console.error('Ledger submit error:', err);
+        showToast('Failed to save ledger entry.', 'crimson');
+      }
+    };
+
+    window.deleteLedgerEntry = async (id, desc) => {
+      if (!state.user) return;
+      try {
+        await deleteDoc(userDoc('ledger', id));
+        await recordAuditLog('HUMAN CEO', 'LEDGER_VOID', `Removed ledger entry "${desc}" (${id})`);
+        showToast('Ledger entry removed.', 'amber');
+      } catch (err) {
+        console.error('Delete error:', err);
+        showToast('Could not remove ledger entry.', 'crimson');
+      }
+    };
+
+    window.renderLedgerTable = () => {
+      const filter = document.getElementById('ledger-filter-type')?.value || 'ALL';
+      const filtered = filter === 'ALL' ? state.ledger : state.ledger.filter((x) => x.type === filter);
+
+      const ovBody = document.getElementById('overview-ledger-tbody');
+      if (ovBody) {
+        if (state.ledger.length === 0) {
+          ovBody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs text-slate-500">No financial entries recorded yet. Click <strong class="text-purple-600">Record Entry</strong> to log live Shopify orders or expenses.</td></tr>`;
+        } else {
+          ovBody.innerHTML = state.ledger
+            .slice(0, 6)
+            .map((item) => {
+              const deductions = (Number(item.discounts) || 0) + (Number(item.cogs) || 0) + (Number(item.shippingTaxes) || 0) + (Number(item.adSpend) || 0);
+              const net = Number(item.netProfit) || 0;
+              return `
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-2.5 pr-3">
+                    <div class="font-semibold text-slate-900">${escapeHTML(item.description)}</div>
+                    <div class="text-[10px] font-mono text-slate-500">${escapeHTML(item.type)} • ${fmtDate(item.createdAtMs)}</div>
+                  </td>
+                  <td class="py-2.5 px-3 text-right font-mono text-slate-700">${fmtUSD(item.grossRevenue)}</td>
+                  <td class="py-2.5 px-3 text-right font-mono text-slate-500">-${fmtUSD(deductions)}</td>
+                  <td class="py-2.5 pl-3 text-right font-mono font-bold ${net >= 0 ? 'text-teal-700' : 'text-red-600'}">${fmtUSD(net)}</td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+      }
+
+      const fullBody = document.getElementById('full-ledger-tbody');
+      if (fullBody) {
+        if (filtered.length === 0) {
+          fullBody.innerHTML = `<tr><td colspan="11" class="py-10 text-center font-sans text-xs text-slate-500">No financial entries match the selected filter.</td></tr>`;
+        } else {
+          fullBody.innerHTML = filtered
+            .map((item) => {
+              const gross = Number(item.grossRevenue) || 0;
+              const net = Number(item.netProfit) || 0;
+              const margin = gross > 0 ? ((net / gross) * 100).toFixed(1) + '%' : '—';
+              return `
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${fmtDate(item.createdAtMs)}</td>
+                  <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHTML(item.type)}</span></td>
+                  <td class="py-3 px-3 font-sans font-semibold text-slate-900">${escapeHTML(item.description)}</td>
+                  <td class="py-3 px-3 text-right text-slate-800">${fmtUSD(gross)}</td>
+                  <td class="py-3 px-3 text-right text-amber-700">-${fmtUSD(item.discounts)}</td>
+                  <td class="py-3 px-3 text-right text-slate-600">-${fmtUSD(item.cogs)}</td>
+                  <td class="py-3 px-3 text-right text-slate-600">-${fmtUSD(item.shippingTaxes)}</td>
+                  <td class="py-3 px-3 text-right text-purple-700">-${fmtUSD(item.adSpend)}</td>
+                  <td class="py-3 px-3 text-right font-bold ${net >= 0 ? 'text-teal-700' : 'text-red-600'}">${fmtUSD(net)}</td>
+                  <td class="py-3 px-3 text-right text-slate-500">${margin}</td>
+                  <td class="py-3 px-3 text-right">
+                    <button onclick="deleteLedgerEntry('${item.id}', '${escapeHTML(item.description).replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-red-600 font-sans font-semibold text-xs cursor-pointer">Void</button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+      }
+    };
+
+    window.exportLedgerCSV = () => {
+      if (state.ledger.length === 0) {
+        showToast('No ledger entries available to export.', 'amber');
+        return;
+      }
+      const headers = ['Timestamp', 'Type', 'Description', 'GrossRevenue', 'Discounts', 'COGS', 'ShippingTaxes', 'AdSpend', 'NetProfit'];
+      const rows = state.ledger.map((r) => [
+        `"${fmtDate(r.createdAtMs)}"`,
+        r.type,
+        `"${(r.description || '').replace(/"/g, '""')}"`,
+        Number(r.grossRevenue || 0).toFixed(2),
+        Number(r.discounts || 0).toFixed(2),
+        Number(r.cogs || 0).toFixed(2),
+        Number(r.shippingTaxes || 0).toFixed(2),
+        Number(r.adSpend || 0).toFixed(2),
+        Number(r.netProfit || 0).toFixed(2)
+      ]);
+      const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shopify_profit_ledger_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported Profit Ledger CSV.', 'teal');
+    };
+
+    // =========================================================================
+    // 2. 9-AGENT AUTONOMOUS OPERATING SYSTEM BOARD
+    // =========================================================================
+    function lifecycleBadge(lifecycle) {
+      if (lifecycle === 'ACTIVE') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 live-dot"></span>ACTIVE</span>`;
+      }
+      if (lifecycle === 'SURVIVAL') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>SURVIVAL</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200">HIBERNATED</span>`;
+    }
+
+    function renderAgentsBoard() {
+      const ovGrid = document.getElementById('overview-agents-grid');
+      const fullGrid = document.getElementById('full-agents-grid');
+
+      const mergedAgents = AGENT_BLUEPRINTS.map((bp) => ({
+        ...bp,
+        ...(state.agents[bp.role] || {
+          lifecycle: 'ACTIVE',
+          currentTask: bp.defaultTask,
+          queueCount: 1,
+          efficiencyScore: 98,
+          tasksCompleted: 0
+        })
+      }));
+
+      if (ovGrid) {
+        ovGrid.innerHTML = mergedAgents
+          .map(
+            (ag) => `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 hover:border-purple-300 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold font-mono text-slate-900">${ag.role}</span>
+                  ${lifecycleBadge(ag.lifecycle)}
+                </div>
+                <p class="text-[11px] text-slate-600 truncate mt-0.5">${escapeHTML(ag.currentTask)}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[11px] font-mono font-bold text-slate-700">Q:${ag.queueCount || 0}</div>
+                <div class="text-[10px] font-mono font-semibold text-purple-600">${ag.efficiencyScore || 98}% EFF</div>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      if (fullGrid) {
+        fullGrid.innerHTML = mergedAgents
+          .map(
+            (ag) => `
+            <div class="studio-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-mono font-extrabold tracking-wider text-purple-600">${ag.role}</span>
+                    <h3 class="text-sm font-display font-bold text-slate-900 mt-0.5">${escapeHTML(ag.title)}</h3>
+                  </div>
+                  ${lifecycleBadge(ag.lifecycle)}
+                </div>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">${escapeHTML(ag.mandate)}</p>
+
+                <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="flex items-center justify-between text-[10px] font-mono font-bold text-slate-500 mb-1">
+                    <span>ACTIVE DIRECTIVE</span>
+                    <span>QUEUE: ${ag.queueCount || 0} • DONE: ${ag.tasksCompleted || 0}</span>
+                  </div>
+                  <div class="text-xs text-slate-800 font-medium">${escapeHTML(ag.currentTask)}</div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 space-y-3">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-slate-500">Efficiency Score</span>
+                  <span class="text-teal-700 font-bold">${ag.efficiencyScore || 98}%</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="updateAgentLifecycle('${ag.role}', 'ACTIVE')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    ag.lifecycle === 'ACTIVE'
+                      ? 'bg-teal-600 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }">Active</button>
+                  <button onclick="updateAgentLifecycle('${ag.role}', 'SURVIVAL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    ag.lifecycle === 'SURVIVAL'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }">Survival</button>
+                  <button onclick="updateAgentLifecycle('${ag.role}', 'HIBERNATED')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    ag.lifecycle === 'HIBERNATED'
+                      ? 'bg-slate-800 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }">Hibernate</button>
+                  <button onclick="openAgentTaskModal('${ag.role}')" class="ml-auto px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-[11px] font-bold cursor-pointer">
+                    + Task
+                  </button>
+                  <button onclick="completeAgentCycle('${ag.role}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer" title="Mark current cycle complete">
+                    ✓
+                  </button>
+                </div>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    window.updateAgentLifecycle = async (role, lifecycle) => {
+      if (!state.user) return;
+      try {
+        await updateDoc(userDoc('agents', role), {
+          lifecycle,
+          updatedAtMs: Date.now()
+        });
+        await recordAuditLog('HUMAN CEO', 'AGENT_LIFECYCLE', `Set ${role} agent posture to ${lifecycle}`);
+        showToast(`${role} set to ${lifecycle}`, lifecycle === 'SURVIVAL' ? 'amber' : 'teal');
+      } catch (err) {
+        console.error('Agent update failed:', err);
+      }
+    };
+
+    window.setAllAgentsLifecycle = async (lifecycle) => {
+      if (!state.user) return;
+      try {
+        for (const bp of AGENT_BLUEPRINTS) {
+          await updateDoc(userDoc('agents', bp.role), {
+            lifecycle,
+            updatedAtMs: Date.now()
+          });
+        }
+        await recordAuditLog('HUMAN CEO', 'FLEET_POSTURE', `Switched entire 9-agent OS to ${lifecycle} mode`);
+        showToast(`All 9 agents switched to ${lifecycle} mode`, lifecycle === 'SURVIVAL' ? 'amber' : 'teal');
+      } catch (err) {
+        console.error('Fleet update failed:', err);
+      }
+    };
+
+    window.toggleGlobalSurvivalMode = () => {
+      const next = state.globalSurvivalMode ? 'ACTIVE' : 'SURVIVAL';
+      setAllAgentsLifecycle(next);
+    };
+
+    function updateSurvivalHeaderUI() {
+      const ind = document.getElementById('survival-indicator');
+      const lbl = document.getElementById('survival-label');
+      if (state.globalSurvivalMode) {
+        ind.className = 'w-2 h-2 rounded-full bg-amber-500 live-dot';
+        lbl.textContent = 'SURVIVAL';
+        lbl.className = 'font-mono text-amber-700';
+      } else {
+        ind.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        lbl.textContent = 'STANDARD';
+        lbl.className = 'font-mono text-emerald-700';
+      }
+    }
+
+    window.openAgentTaskModal = (role) => {
+      document.getElementById('task-agent-role').value = role;
+      document.getElementById('modal-agent-task-title').textContent = `Dispatch Directive to ${role}`;
+      openModal('modal-agent-task');
+    };
+
+    window.handleAssignAgentTask = async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const form = e.target;
+      const role = form.agentRole.value;
+      const taskTitle = form.taskTitle.value.trim();
+      const requiresGate = form.requiresGate.value === 'YES';
+      const current = state.agents[role] || {};
+
+      try {
+        await updateDoc(userDoc('agents', role), {
+          currentTask: taskTitle,
+          queueCount: (Number(current.queueCount) || 0) + 1,
+          updatedAtMs: Date.now()
+        });
+
+        await recordAuditLog('HUMAN CEO', 'AGENT_DISPATCH', `Assigned directive to ${role}: "${taskTitle}"`);
+
+        if (requiresGate) {
+          await addDoc(userCol('signoffs'), {
+            category: 'PUBLISHING',
+            agentRole: role,
+            title: `Execution Approval: ${taskTitle}`,
+            financialImpact: 0,
+            riskLevel: 'HIGH',
+            rationale: `Directive dispatched to ${role} flagged for mandatory CEO signoff prior to live execution.`,
+            status: 'PENDING',
+            createdAtMs: Date.now()
+          });
+        }
+
+        form.reset();
+        closeModal('modal-agent-task');
+        showToast(`Directive dispatched to ${role}`, 'purple');
+      } catch (err) {
+        console.error('Task dispatch error:', err);
+      }
+    };
+
+    window.completeAgentCycle = async (role) => {
+      if (!state.user) return;
+      const current = state.agents[role] || {};
+      const nextQueue = Math.max(0, (Number(current.queueCount) || 1) - 1);
+      const nextCompleted = (Number(current.tasksCompleted) || 0) + 1;
+      try {
+        await updateDoc(userDoc('agents', role), {
+          queueCount: nextQueue,
+          tasksCompleted: nextCompleted,
+          updatedAtMs: Date.now()
+        });
+        await recordAuditLog(role, 'CYCLE_COMPLETE', `Completed operational cycle: "${current.currentTask || 'Standard audit'}"`);
+        showToast(`${role} cycle verified & logged.`, 'teal');
+      } catch (err) {
+        console.error('Cycle completion error:', err);
+      }
+    };
+
+    // =========================================================================
+    // 3. HUMAN CEO SIGNOFF GATES
+    // =========================================================================
+    window.handleCreateSignoff = async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const form = e.target;
+      const payload = {
+        category: form.category.value,
+        agentRole: form.agentRole.value,
+        title: form.title.value.trim(),
+        financialImpact: parseFloat(form.financialImpact.value) || 0,
+        riskLevel: form.riskLevel.value,
+        rationale: form.rationale.value.trim(),
+        status: 'PENDING',
+        createdAtMs: Date.now()
+      };
+
+      try {
+        await addDoc(userCol('signoffs'), payload);
+        await recordAuditLog(
+          payload.agentRole,
+          'GATE_REQUESTED',
+          `Queued CEO Signoff Gate [${payload.category}]: "${payload.title}" (${fmtUSD(payload.financialImpact)})`
+        );
+        form.reset();
+        closeModal('modal-signoff');
+        showToast('Signoff Gate queued for CEO authorization.', 'amber');
+      } catch (err) {
+        console.error('Create signoff error:', err);
+        showToast('Failed to create signoff gate.', 'crimson');
+      }
+    };
+
+    window.resolveSignoffGate = async (id, decision) => {
+      if (!state.user) return;
+      const gate = state.signoffs.find((g) => g.id === id);
+      if (!gate) return;
+
+      try {
+        await updateDoc(userDoc('signoffs', id), {
+          status: decision,
+          resolvedAtMs: Date.now(),
+          authorizedBy: state.userId
+        });
+
+        await recordAuditLog(
+          'HUMAN CEO',
+          decision === 'APPROVED' ? 'GATE_APPROVED' : 'GATE_REJECTED',
+          `${decision} gate [${gate.category}] from ${gate.agentRole}: "${gate.title}" (${fmtUSD(gate.financialImpact)})`
+        );
+
+        showToast(
+          decision === 'APPROVED' ? `Authorized: ${gate.title}` : `Blocked: ${gate.title}`,
+          decision === 'APPROVED' ? 'teal' : 'crimson'
+        );
+      } catch (err) {
+        console.error('Resolve signoff error:', err);
+      }
+    };
+
+    window.filterSignoffs = (status) => {
+      state.signoffFilter = status;
+      document.querySelectorAll('.sfilter-btn').forEach((btn) => {
+        if (btn.dataset.sfilter === status) {
+          btn.className = 'sfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer';
+        } else {
+          btn.className = 'sfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 cursor-pointer';
+        }
+      });
+      renderSignoffGates();
+    };
+
+    function renderSignoffGates() {
+      const pending = state.signoffs.filter((g) => g.status === 'PENDING');
+      document.getElementById('header-pending-count').textContent = pending.length;
+      document.getElementById('tab-pending-badge').textContent = pending.length;
+
+      const ovList = document.getElementById('overview-signoff-list');
+      if (ovList) {
+        if (pending.length === 0) {
+          ovList.innerHTML = `
+            <div class="py-8 text-center">
+              <p class="text-xs font-bold text-slate-700">All CEO Signoff Gates Clear</p>
+              <p class="text-[11px] text-slate-500 mt-1">Zero pending price changes, ad commitments, refunds, or publishing actions awaiting approval.</p>
+            </div>
+          `;
+        } else {
+          ovList.innerHTML = pending
+            .map(
+              (g) => `
+              <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-amber-100 text-amber-800">${escapeHTML(g.category)}</span>
+                    <span class="text-[11px] font-mono font-bold text-purple-600">${escapeHTML(g.agentRole)}</span>
+                    <span class="text-[11px] font-mono text-slate-500">• ${fmtUSD(g.financialImpact)}</span>
+                  </div>
+                  <div class="text-xs font-bold text-slate-900 mt-1">${escapeHTML(g.title)}</div>
+                  <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2">${escapeHTML(g.rationale)}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="resolveSignoffGate('${g.id}', 'APPROVED')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs cursor-pointer">
+                    Authorize
+                  </button>
+                  <button onclick="resolveSignoffGate('${g.id}', 'REJECTED')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-700 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">
+                    Reject
+                  </button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      const fullList = document.getElementById('full-signoff-list');
+      if (fullList) {
+        const list = state.signoffFilter === 'ALL' ? state.signoffs : state.signoffs.filter((g) => g.status === state.signoffFilter);
+        if (list.length === 0) {
+          fullList.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">No signoff gates recorded under this filter.</div>`;
+        } else {
+          fullList.innerHTML = list
+            .map((g) => {
+              const isPending = g.status === 'PENDING';
+              const statusBadge =
+                g.status === 'APPROVED'
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200">AUTHORIZED</span>`
+                  : g.status === 'REJECTED'
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-50 text-red-700 border border-red-200">REJECTED</span>`
+                  : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800">AWAITING CEO</span>`;
+
+              return `
+                <div class="p-4 rounded-2xl bg-slate-50/80 border ${isPending ? 'border-amber-300' : 'border-slate-200'} flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${statusBadge}
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white border border-slate-200 text-slate-700">${escapeHTML(g.category)}</span>
+                      <span class="text-xs font-mono font-bold text-purple-600">Agent: ${escapeHTML(g.agentRole)}</span>
+                      <span class="text-xs font-mono text-slate-600">Exposure: <strong class="text-slate-900">${fmtUSD(g.financialImpact)}</strong></span>
+                      <span class="text-[11px] font-mono text-slate-400">${fmtDate(g.createdAtMs)}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-slate-900">${escapeHTML(g.title)}</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">${escapeHTML(g.rationale)}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${
+                      isPending
+                        ? `
+                      <button onclick="resolveSignoffGate('${g.id}', 'APPROVED')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs cursor-pointer">
+                        Authorize Execution
+                      </button>
+                      <button onclick="resolveSignoffGate('${g.id}', 'REJECTED')" class="px-4 py-2 rounded-xl bg-white hover:bg-red-50 hover:text-red-700 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">
+                        Block / Reject
+                      </button>
+                    `
+                        : `<span class="text-[11px] font-mono text-slate-500">Resolved ${fmtDate(g.resolvedAtMs)}</span>`
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. CANVA PRESENTATION & IMPORT-READY EXPORT BUILDER
+    // =========================================================================
+    function renderCanvaPresentationDeck() {
+      const fin = recalculateFinancials();
+      const pendingGates = state.signoffs.filter((g) => g.status === 'PENDING');
+      const activeAgents = AGENT_BLUEPRINTS.filter((bp) => (state.agents[bp.role]?.lifecycle || 'ACTIVE') === 'ACTIVE').length;
+      const survivalAgents = AGENT_BLUEPRINTS.filter((bp) => state.agents[bp.role]?.lifecycle === 'SURVIVAL').length;
+      const hibernatedAgents = 9 - activeAgents - survivalAgents;
+
+      const previewGrid = document.getElementById('canva-slides-preview');
+      if (previewGrid) {
+        previewGrid.innerHTML = `
+          <!-- Slide 1 Card -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm flex flex-col">
+            <div class="canva-gradient p-4 text-white">
+              <span class="text-[10px] font-mono uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">SLIDE 01 • PROFIT WATERFALL</span>
+              <h3 class="text-sm font-display font-extrabold mt-2">Shopify Profit &amp; Unit Economics</h3>
+            </div>
+            <div class="p-4 space-y-2.5 text-xs flex-1">
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Gross Revenue</span>
+                <strong class="font-mono text-slate-900">${fmtUSD(fin.grossRev)}</strong>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Discounts / Refunds</span>
+                <strong class="font-mono text-amber-600">-${fmtUSD(fin.discounts)}</strong>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">COGS + Shipping/Taxes</span>
+                <strong class="font-mono text-slate-700">-${fmtUSD(fin.cogs + fin.shippingTaxes)}</strong>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Paid Ad Spend (${fin.roas.toFixed(2)}x ROAS)</span>
+                <strong class="font-mono text-purple-700">-${fmtUSD(fin.adSpend)}</strong>
+              </div>
+              <div class="flex justify-between pt-1.5">
+                <span class="font-bold text-slate-900">Actual Net Profit</span>
+                <strong class="font-mono text-teal-700 text-sm">${fmtUSD(fin.actualNetProfit)} (${fin.netMargin.toFixed(1)}%)</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 2 Card -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm flex flex-col">
+            <div class="bg-slate-900 p-4 text-white">
+              <span class="text-[10px] font-mono uppercase tracking-wider bg-teal-500/20 text-teal-300 px-2 py-0.5 rounded-full">SLIDE 02 • AUTONOMOUS OS</span>
+              <h3 class="text-sm font-display font-extrabold mt-2">9-Agent Workforce &amp; Survival Posture</h3>
+            </div>
+            <div class="p-4 space-y-2.5 text-xs flex-1">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 rounded-xl bg-teal-50 border border-teal-100">
+                  <div class="text-base font-extrabold font-mono text-teal-700">${activeAgents}</div>
+                  <div class="text-[10px] font-bold text-teal-800">ACTIVE</div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50 border border-amber-100">
+                  <div class="text-base font-extrabold font-mono text-amber-700">${survivalAgents}</div>
+                  <div class="text-[10px] font-bold text-amber-800">SURVIVAL</div>
+                </div>
+                <div class="p-2 rounded-xl bg-slate-100 border border-slate-200">
+                  <div class="text-base font-extrabold font-mono text-slate-700">${hibernatedAgents}</div>
+                  <div class="text-[10px] font-bold text-slate-600">HIBERNATED</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-600 leading-relaxed pt-1">
+                Divisions: <strong>SCOUT, BUILDER, DESIGNER, MARKETING, SALES, SUPPORT, FULFILLMENT, CFO, CEO ASSISTANT</strong>.
+              </p>
+              <div class="text-[11px] font-mono text-purple-700 font-semibold">
+                Posture: ${state.globalSurvivalMode ? 'SURVIVAL (CAPITAL GUARD)' : 'STANDARD GROWTH'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 3 Card -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm flex flex-col">
+            <div class="bg-purple-700 p-4 text-white">
+              <span class="text-[10px] font-mono uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">SLIDE 03 • GOVERNANCE</span>
+              <h3 class="text-sm font-display font-extrabold mt-2">CEO Signoff Gates &amp; Audit Cadence</h3>
+            </div>
+            <div class="p-4 space-y-2.5 text-xs flex-1">
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Pending CEO Approvals</span>
+                <strong class="font-mono text-amber-700">${pendingGates.length} Locked Gates</strong>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Immutable Audit Events</span>
+                <strong class="font-mono text-slate-900">${state.auditLogs.length} Logged</strong>
+              </div>
+              <p class="text-[11px] text-slate-600 leading-relaxed pt-1">
+                Hard-blocks unauthorized price changes, ad spend commitments, refunds, financial setting edits, and live publishing.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      const mdOutput = document.getElementById('canva-markdown-output');
+      if (mdOutput) {
+        mdOutput.textContent = buildCanvaMarkdownPayload(fin, activeAgents, survivalAgents, hibernatedAgents, pendingGates);
+      }
+    }
+
+    function buildCanvaMarkdownPayload(fin, activeAgents, survivalAgents, hibernatedAgents, pendingGates) {
+      const dateStr = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+      return [
+        `# Shopify AI Business Command Center — Executive Report`,
+        `**Generated:** ${dateStr} | **Operator:** ${state.userId || 'Authenticated CEO'}`,
+        ``,
+        `---`,
+        ``,
+        `## Slide 1: Profit & Unit Economics Waterfall`,
+        `- **Gross Revenue:** ${fmtUSD(fin.grossRev)}`,
+        `- **Discounts & Refunds:** -${fmtUSD(fin.discounts)}`,
+        `- **Product COGS:** -${fmtUSD(fin.cogs)}`,
+        `- **Shipping & Taxes:** -${fmtUSD(fin.shippingTaxes)}`,
+        `- **Paid Ad Spend:** -${fmtUSD(fin.adSpend)} (Blended ROAS: ${fin.roas.toFixed(2)}x)`,
+        `- **Actual Net Profit:** **${fmtUSD(fin.actualNetProfit)}** (Net Margin: ${fin.netMargin.toFixed(1)}% | Contribution Margin: ${fin.contribMargin.toFixed(1)}%)`,
+        ``,
+        `---`,
+        ``,
+        `## Slide 2: 9-Agent Autonomous Operating System`,
+        `- **Active Agents:** ${activeAgents} / 9`,
+        `- **Survival Mode Agents:** ${survivalAgents} / 9`,
+        `- **Hibernated Agents:** ${hibernatedAgents} / 9`,
+        `- **Operating Divisions:** SCOUT, BUILDER, DESIGNER, MARKETING, SALES, SUPPORT, FULFILLMENT, CFO, CEO ASSISTANT`,
+        ``,
+        `---`,
+        ``,
+        `## Slide 3: Human CEO Signoff Gates & Governance`,
+        `- **Pending Signoff Gates:** ${pendingGates.length}`,
+        `- **Immutable Audit Entries:** ${state.auditLogs.length}`,
+        pendingGates.length === 0
+          ? `- All high-impact price, ad spend, refund, and publishing gates are currently clear.`
+          : pendingGates.map((g) => `- **[${g.category}]** ${g.title} — ${g.agentRole} (${fmtUSD(g.financialImpact)})`).join('\n')
+      ].join('\n');
+    }
+
+    window.copyCanvaMarkdown = () => {
+      const text = document.getElementById('canva-markdown-output')?.textContent || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Canva Markdown copied! Paste into Canva Docs to generate slides.', 'purple');
+    };
+
+    window.downloadCanvaHTMLReport = () => {
+      const fin = recalculateFinancials();
+      const pendingGates = state.signoffs.filter((g) => g.status === 'PENDING');
+      const activeAgents = AGENT_BLUEPRINTS.filter((bp) => (state.agents[bp.role]?.lifecycle || 'ACTIVE') === 'ACTIVE').length;
+      const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Shopify AI Command Center — Executive Report</title></head>
+<body style="font-family: Inter, Arial, sans-serif; color: #0D1216; max-width: 900px; margin: 40px auto; padding: 24px;">
+  <h1 style="color: #7D2AE8;">Shopify AI Business Command Center — Executive Report</h1>
+  <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+  <h2>1. Profit &amp; Unit Economics Waterfall</h2>
+  <ul>
+    <li><strong>Gross Revenue:</strong> ${fmtUSD(fin.grossRev)}</li>
+    <li><strong>Discounts &amp; Refunds:</strong> -${fmtUSD(fin.discounts)}</li>
+    <li><strong>Product COGS:</strong> -${fmtUSD(fin.cogs)}</li>
+    <li><strong>Shipping &amp; Taxes:</strong> -${fmtUSD(fin.shippingTaxes)}</li>
+    <li><strong>Paid Ad Spend:</strong> -${fmtUSD(fin.adSpend)} (${fin.roas.toFixed(2)}x ROAS)</li>
+    <li><strong>Actual Net Profit:</strong> ${fmtUSD(fin.actualNetProfit)} (${fin.netMargin.toFixed(1)}% Net Margin)</li>
+  </ul>
+  <h2>2. 9-Agent Autonomous Operating System</h2>
+  <p><strong>Active Agents:</strong> ${activeAgents} / 9 | <strong>Posture:</strong> ${state.globalSurvivalMode ? 'Survival Mode' : 'Standard Growth'}</p>
+  <h2>3. Human CEO Signoff Gates</h2>
+  <p><strong>Pending Approvals:</strong> ${pendingGates.length} | <strong>Audit Log Entries:</strong> ${state.auditLogs.length}</p>
+</body>
+</html>`;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `canva_import_shopify_report_${new Date().toISOString().slice(0, 10)}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded Canva-importable HTML Executive Report.', 'teal');
+    };
+
+    // =========================================================================
+    // 5. DAILY CEO BRIEFING & PERSISTENT AUDIT LOG
+    // =========================================================================
+    window.generateDailyBriefing = async (persistToAudit = false) => {
+      const fin = recalculateFinancials();
+      const pendingGates = state.signoffs.filter((g) => g.status === 'PENDING');
+      const activeAgents = AGENT_BLUEPRINTS.filter((bp) => (state.agents[bp.role]?.lifecycle || 'ACTIVE') === 'ACTIVE').length;
+      const survivalAgents = AGENT_BLUEPRINTS.filter((bp) => state.agents[bp.role]?.lifecycle === 'SURVIVAL').length;
+      const nowStr = new Date().toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' });
+
+      const marginDiagnosis =
+        fin.grossRev === 0
+          ? 'Awaiting initial settled ledger entries. All unit economics sensors armed.'
+          : fin.actualNetProfit > 0
+          ? `Storefront is operating profitably at ${fin.netMargin.toFixed(1)}% net margin (${fmtUSD(fin.actualNetProfit)} bottom-line cashflow).`
+          : `ALERT: Net profit is negative (${fmtUSD(fin.actualNetProfit)}). CFO recommends immediate Survival Mode evaluation and ad spend audit.`;
+
+      const reportText = [
+        `====================================================================`,
+        `EXECUTIVE DAILY CEO BRIEFING — CANVA & SHOPIFY COMMAND STUDIO`,
+        `GENERATED: ${nowStr}`,
+        `OPERATOR:  ${state.userId || 'AUTHENTICATED SESSION'}`,
+        `====================================================================`,
+        ``,
+        `1. PROFIT & UNIT ECONOMICS WATERFALL`,
+        `   • Gross Revenue:        ${fmtUSD(fin.grossRev)}`,
+        `   • Discounts / Refunds: -${fmtUSD(fin.discounts)}`,
+        `   • Product COGS:        -${fmtUSD(fin.cogs)}`,
+        `   • Shipping & Taxes:    -${fmtUSD(fin.shippingTaxes)}`,
+        `   • Paid Ad Spend:       -${fmtUSD(fin.adSpend)} (ROAS: ${fin.roas.toFixed(2)}x)`,
+        `   ------------------------------------------------------------------`,
+        `   • ACTUAL NET PROFIT:    ${fmtUSD(fin.actualNetProfit)} (Net Margin: ${fin.netMargin.toFixed(1)}%)`,
+        `   • Contribution Margin:  ${fin.contribMargin.toFixed(1)}%`,
+        ``,
+        `2. CFO DIAGNOSTIC & CAPITAL POSTURE`,
+        `   ${marginDiagnosis}`,
+        ``,
+        `3. MULTI-AGENT OPERATING SYSTEM FLEET (9 DIVISIONS)`,
+        `   • Active Divisions:     ${activeAgents} / 9`,
+        `   • Survival Mode:        ${survivalAgents} / 9`,
+        `   • Global Posture:       ${state.globalSurvivalMode ? 'SURVIVAL (CAPITAL PRESERVATION)' : 'STANDARD GROWTH'}`,
+        ``,
+        `4. HUMAN CEO SIGNOFF GATES (${pendingGates.length} PENDING)`,
+        pendingGates.length === 0
+          ? `   • No blocked actions awaiting executive authorization.`
+          : pendingGates
+              .map((g, idx) => `   ${idx + 1}. [${g.category}] ${g.title} (${g.agentRole} — ${fmtUSD(g.financialImpact)})`)
+              .join('\n'),
+        `====================================================================`
+      ].join('\n');
+
+      const fullEl = document.getElementById('full-briefing-report');
+      if (fullEl) fullEl.textContent = reportText;
+
+      const tsEl = document.getElementById('briefing-timestamp');
+      if (tsEl) tsEl.textContent = `Synthesized: ${nowStr}`;
+
+      const ovEl = document.getElementById('overview-briefing-content');
+      if (ovEl) {
+        ovEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="text-[10px] font-mono font-bold text-purple-700">CFO FINANCIAL DIAGNOSIS</div>
+            <p class="text-xs text-slate-700">${escapeHTML(marginDiagnosis)}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-[11px] font-mono">
+            <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-100">
+              <span class="text-teal-800 block font-bold">ACTIVE AGENTS</span>
+              <strong class="text-slate-900 text-sm">${activeAgents} / 9</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+              <span class="text-amber-800 block font-bold">PENDING GATES</span>
+              <strong class="text-amber-900 text-sm">${pendingGates.length}</strong>
+            </div>
+          </div>
+        `;
+      }
+
+      if (persistToAudit && state.user) {
+        await recordAuditLog(
+          'CEO ASSISTANT',
+          'BRIEFING_GENERATED',
+          `Synthesized Executive Daily Briefing | Net Profit: ${fmtUSD(fin.actualNetProfit)} | Pending Gates: ${pendingGates.length}`
+        );
+        showToast('Daily CEO Briefing synthesized & logged.', 'teal');
+      }
+    };
+
+    window.copyBriefingToClipboard = () => {
+      const text = document.getElementById('full-briefing-report')?.textContent || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Executive Briefing copied to clipboard.', 'teal');
+    };
+
+    window.handleCreateAuditNote = async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const form = e.target;
+      const actor = form.actor.value;
+      const message = form.message.value.trim();
+      await recordAuditLog(actor, 'MANUAL_NOTE', message);
+      form.reset();
+      closeModal('modal-audit');
+      showToast('Operational directive recorded to audit log.', 'teal');
+    };
+
+    function renderAuditLogs() {
+      const feed = document.getElementById('audit-log-feed');
+      if (!feed) return;
+      if (state.auditLogs.length === 0) {
+        feed.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">No operational audit events recorded yet.</div>`;
+        return;
+      }
+      feed.innerHTML = state.auditLogs
+        .map(
+          (log) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-purple-100 text-purple-800">${escapeHTML(log.actor)}</span>
+                <span class="text-[10px] font-mono text-slate-500">${escapeHTML(log.actionType)}</span>
+              </div>
+              <p class="text-xs text-slate-800 leading-relaxed">${escapeHTML(log.message)}</p>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 whitespace-nowrap shrink-0">${fmtDate(log.createdAtMs)}</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // 6. BOSS AI OVERSEER: CENTRAL COMMAND, GUARDRAILS, ROUTING & ESCALATION
+    // =========================================================================
+    function detectDepartmentFromText(text, selectedDept) {
+      if (selectedDept && selectedDept !== 'AUTO') return selectedDept;
+      const lower = (text || '').toLowerCase();
+      if (lower.includes('sale') || lower.includes('order') || lower.includes('aov') || lower.includes('upsell')) return 'Sales';
+      if (lower.includes('deal') || lower.includes('promo') || lower.includes('discount') || lower.includes('offer')) return 'Deals';
+      if (lower.includes('market') || lower.includes('ad') || lower.includes('roas') || lower.includes('campaign')) return 'Marketing';
+      if (lower.includes('support') || lower.includes('customer') || lower.includes('ticket') || lower.includes('refund')) return 'Customer Service';
+      if (lower.includes('error') || lower.includes('webhook') || lower.includes('tech') || lower.includes('3pl') || lower.includes('fulfill') || lower.includes('scale')) return 'Operations';
+      if (lower.includes('profit') || lower.includes('cogs') || lower.includes('tax') || lower.includes('payout') || lower.includes('back office') || lower.includes('ledger')) return 'Back Office';
+      return 'Intelligence';
+    }
+
+    function evaluateApprovalGuardrail(text) {
+      if (state.bossAutoMode) {
+        return { blocked: false, category: null, autoExecuted: true };
+      }
+      const lower = (text || '').toLowerCase();
+      const matched = APPROVAL_GUARDRAIL_RULES.find((rule) =>
+        rule.keywords.some((kw) => lower.includes(kw))
+      );
+      if (matched) {
+        return { blocked: true, category: matched.category, autoExecuted: false };
+      }
+      return { blocked: false, category: null, autoExecuted: false };
+    }
+
+    function updateBossAutoModeUI() {
+      const hdrBtn = document.getElementById('header-autopilot-btn');
+      const hdrLbl = document.getElementById('header-autopilot-label');
+      const hdrDot = document.getElementById('header-autopilot-dot');
+      const tabBtn = document.getElementById('boss-auto-mode-btn');
+      const sub = document.getElementById('boss-mode-subtitle');
+
+      if (hdrLbl) hdrLbl.textContent = state.bossAutoMode ? 'AUTO' : 'GUARDRAIL';
+      if (hdrDot) hdrDot.className = `w-2 h-2 rounded-full ${state.bossAutoMode ? 'bg-teal-500 live-dot' : 'bg-purple-600'}`;
+      if (hdrBtn) {
+        hdrBtn.className = state.bossAutoMode
+          ? 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold transition cursor-pointer'
+          : 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold transition cursor-pointer';
+      }
+      if (tabBtn) {
+        tabBtn.textContent = state.bossAutoMode ? 'Mode: AUTO PILOT' : 'Mode: GUARDRAIL';
+        tabBtn.className = state.bossAutoMode
+          ? 'px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-xs font-bold text-purple-800 transition cursor-pointer';
+      }
+      if (sub) {
+        sub.textContent = state.bossAutoMode
+          ? 'AUTO PILOT ACTIVE: Boss AI automatically routes and executes department workflows across all 7 departments.'
+          : 'Commands involving budget spend, pricing, scaling, or refunds automatically lock behind CEO approval guardrails.';
+      }
+    }
+
+    window.toggleBossAutoMode = async () => {
+      state.bossAutoMode = !state.bossAutoMode;
+      updateBossAutoModeUI();
+      if (state.user) {
+        await recordAuditLog(
+          'BOSS AI OVERSEER',
+          'AUTOPILOT_TOGGLE',
+          `Switched Boss AI Overseer to ${state.bossAutoMode ? 'AUTO PILOT' : 'GUARDRAIL'} mode`
+        );
+      }
+      showToast(
+        state.bossAutoMode
+          ? 'Boss AI Auto-Pilot enabled across all 7 departments.'
+          : 'Boss AI Guardrail mode restored.',
+        state.bossAutoMode ? 'teal' : 'purple'
+      );
+      if (state.bossAutoMode) {
+        await runBossAutoCycle();
+      }
+    };
+
+    window.runBossAutoCycle = async () => {
+      if (!state.user) return;
+      const fin = recalculateFinancials();
+      const openEscalations = state.escalations.filter((e) => e.status === 'OPEN');
+      const nowMs = Date.now();
+
+      try {
+        // Auto-resolve non-critical open escalations with Tech Guy + supervisor
+        for (const esc of openEscalations) {
+          if (esc.severity !== 'CRITICAL') {
+            await updateDoc(userDoc('escalations', esc.id), {
+              status: 'RESOLVED',
+              resolvedAtMs: nowMs
+            });
+          }
+        }
+
+        const deptCycle = SEVEN_DEPARTMENTS[Math.floor(Math.random() * SEVEN_DEPARTMENTS.length)];
+        const summaryMsg = `AUTO CYCLE [${deptCycle.name} / ${deptCycle.lead}]: Verified workflow queue, synced store telemetry (Net Profit: ${fmtUSD(fin.actualNetProfit)}), and cleared ${openEscalations.filter((e) => e.severity !== 'CRITICAL').length} non-critical escalation(s).`;
+
+        await addDoc(userCol('boss_chat'), {
+          sender: 'BOSS AI OVERSEER',
+          department: deptCycle.name,
+          text: summaryMsg,
+          guardrailTriggered: false,
+          createdAtMs: nowMs + 1
+        });
+
+        await recordAuditLog('BOSS AI AUTO', 'AUTO_CYCLE', summaryMsg);
+        showToast(`Boss AI Auto Cycle completed (${deptCycle.name}).`, 'teal');
+      } catch (err) {
+        console.error('Auto cycle failed:', err);
+      }
+    };
+
+    function extractDollarAmount(text) {
+      const match = (text || '').match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)/);
+      return match ? parseFloat(match[1]) : 0;
+    }
+
+    window.insertBossPrompt = (promptText) => {
+      const input = document.getElementById('boss-chat-input');
+      if (input) {
+        input.value = promptText;
+        input.focus();
+      }
+    };
+
+    window.handleBossChatSubmit = async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const input = document.getElementById('boss-chat-input');
+      const deptSelect = document.getElementById('boss-target-dept');
+      const directive = input.value.trim();
+      if (!directive) return;
+
+      const targetDept = detectDepartmentFromText(directive, deptSelect.value);
+      const guardrail = evaluateApprovalGuardrail(directive);
+      const amount = extractDollarAmount(directive);
+      const isErrorIntent =
+        directive.toLowerCase().includes('error') ||
+        directive.toLowerCase().includes('escalate') ||
+        directive.toLowerCase().includes('broken') ||
+        directive.toLowerCase().includes('failed');
+
+      const nowMs = Date.now();
+
+      try {
+        // 1. Save CEO / User message
+        await addDoc(userCol('boss_chat'), {
+          sender: 'HUMAN CEO',
+          department: targetDept,
+          text: directive,
+          guardrailTriggered: guardrail.blocked,
+          createdAtMs: nowMs
+        });
+
+        // 2. If error intent is detected, also open an escalation item with Tech Guy & supervisor
+        if (isErrorIntent) {
+          await addDoc(userCol('escalations'), {
+            department: targetDept,
+            severity: 'HIGH',
+            errorSummary: directive,
+            coordinators: `Boss AI Overseer + Tech Guy + ${targetDept} Supervisor`,
+            status: 'OPEN',
+            createdAtMs: nowMs + 1
+          });
+        }
+
+        // 3. If high-impact guardrail matches, lock action behind a Human CEO Signoff Gate
+        let signoffTitle = null;
+        if (guardrail.blocked) {
+          signoffTitle = `Boss AI Guardrail [${guardrail.category}]: ${directive.slice(0, 75)}`;
+          await addDoc(userCol('signoffs'), {
+            category: guardrail.category,
+            agentRole: 'CEO ASSISTANT',
+            title: signoffTitle,
+            financialImpact: amount,
+            riskLevel: 'HIGH',
+            rationale: `Routed to ${targetDept} department. Blocked from autonomous execution until explicit Human CEO signoff is recorded.`,
+            status: 'PENDING',
+            createdAtMs: nowMs + 2
+          });
+        }
+
+        // 4. Generate Boss AI Overseer routing & guardrail response
+        const fin = recalculateFinancials();
+        const replyParts = [
+          `Routed directive to **${targetDept}** department lead.`
+        ];
+        if (state.bossAutoMode) {
+          replyParts.push(
+            `AUTO-EXECUTED under Boss AI Auto-Pilot across **${targetDept}** (Current Net Profit: **${fmtUSD(fin.actualNetProfit)}**).`
+          );
+        } else if (guardrail.blocked) {
+          replyParts.push(
+            `APPROVAL GUARDRAIL ACTIVE (${guardrail.category}): Execution is PAUSED and placed in **CEO Signoff Gates** for your explicit authorization.`
+          );
+        } else {
+          replyParts.push(
+            `Low-risk workflow cleared for department execution. Current Net Profit baseline: **${fmtUSD(fin.actualNetProfit)}**.`
+          );
+        }
+        if (isErrorIntent) {
+          replyParts.push(
+            `ERROR ESCALATION ENGAGED: Co-assigned **Tech Guy** and **${targetDept} Supervisor** to diagnose beyond worker-bot retry limits.`
+          );
+        }
+
+        await addDoc(userCol('boss_chat'), {
+          sender: 'BOSS AI OVERSEER',
+          department: targetDept,
+          text: replyParts.join(' '),
+          guardrailTriggered: guardrail.blocked,
+          createdAtMs: nowMs + 3
+        });
+
+        await recordAuditLog(
+          'BOSS AI OVERSEER',
+          guardrail.blocked ? 'GUARDRAIL_LOCK' : 'DEPT_ROUTE',
+          `[${targetDept}] "${directive}"${guardrail.blocked ? ' -> Locked in CEO Signoff Gate' : ' -> Routed to lead'}`
+        );
+
+        input.value = '';
+        showToast(
+          guardrail.blocked
+            ? `Guardrail triggered: sent to CEO Signoff Gates (${targetDept})`
+            : `Routed to ${targetDept} department`,
+          guardrail.blocked ? 'amber' : 'purple'
+        );
+      } catch (err) {
+        console.error('Boss chat error:', err);
+        showToast('Failed to send Boss AI directive.', 'crimson');
+      }
+    };
+
+    window.clearBossChat = async () => {
+      if (!state.user) return;
+      try {
+        for (const msg of state.bossMessages) {
+          await deleteDoc(userDoc('boss_chat', msg.id));
+        }
+        await recordAuditLog('HUMAN CEO', 'BOSS_CHAT_RESET', 'Cleared Boss AI Overseer command thread');
+        showToast('Boss AI chat thread reset.', 'purple');
+      } catch (err) {
+        console.error('Clear boss chat error:', err);
+      }
+    };
+
+    function renderBossChat() {
+      const feed = document.getElementById('boss-chat-feed');
+      if (!feed) return;
+
+      if (state.bossMessages.length === 0) {
+        feed.innerHTML = `
+          <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80 text-xs text-slate-700 space-y-1.5">
+            <div class="font-mono font-bold text-purple-800">BOSS AI OVERSEER • READY</div>
+            <p>I act as your central command chat and decision gatekeeper across <strong>Sales, Deals, Marketing, Customer Service, Operations, Back Office,</strong> and <strong>Intelligence</strong>.</p>
+            <p class="text-slate-600">Any directive touching ad spend, pricing, refunds, publishing, or capacity scaling automatically requires your CEO signoff before execution.</p>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = state.bossMessages
+        .map((m) => {
+          const isBoss = m.sender === 'BOSS AI OVERSEER';
+          return `
+            <div class="p-3.5 rounded-2xl border ${
+              isBoss
+                ? 'bg-slate-50 border-slate-200/90'
+                : 'bg-purple-50/60 border-purple-200/80 ml-4 sm:ml-10'
+            }">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-mono font-extrabold ${isBoss ? 'text-purple-700' : 'text-slate-900'}">${escapeHTML(m.sender)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border border-slate-200 text-slate-700">${escapeHTML(m.department || 'AUTO')}</span>
+                  ${
+                    m.guardrailTriggered
+                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800">GUARDRAIL LOCKED</span>`
+                      : ''
+                  }
+                </div>
+                <span class="text-[10px] font-mono text-slate-400">${fmtDate(m.createdAtMs)}</span>
+              </div>
+              <p class="text-xs text-slate-800 leading-relaxed">${escapeHTML(m.text)}</p>
+            </div>
+          `;
+        })
+        .join('');
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function renderBossDepartments() {
+      const container = document.getElementById('boss-departments-list');
+      if (!container) return;
+
+      container.innerHTML = SEVEN_DEPARTMENTS.map((dept) => {
+        const recentCount = state.bossMessages.filter((m) => m.department === dept.name).length;
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-display font-bold text-slate-900">${escapeHTML(dept.name)}</span>
+                <span class="text-[10px] font-mono font-semibold text-purple-700">${escapeHTML(dept.lead)}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHTML(dept.scope)}</p>
+            </div>
+            <button onclick="quickRouteToDept('${escapeHTML(dept.name)}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-50 border border-slate-200 text-[10px] font-mono font-bold text-slate-700 hover:text-purple-700 shrink-0 cursor-pointer">
+              Route (${recentCount})
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.quickRouteToDept = (deptName) => {
+      const sel = document.getElementById('boss-target-dept');
+      const input = document.getElementById('boss-chat-input');
+      if (sel) sel.value = deptName;
+      if (input) {
+        input.value = `Review active priorities and check for blockers in ${deptName}`;
+        input.focus();
+      }
+    };
+
+    window.openEscalationModal = () => openModal('modal-escalation');
+
+    window.handleCreateEscalation = async (e) => {
+      e.preventDefault();
+      if (!state.user) return;
+      const form = e.target;
+      const department = form.department.value;
+      const severity = form.severity.value;
+      const errorSummary = form.errorSummary.value.trim();
+
+      try {
+        await addDoc(userCol('escalations'), {
+          department,
+          severity,
+          errorSummary,
+          coordinators: `Boss AI Overseer + Tech Guy + ${department} Supervisor`,
+          status: 'OPEN',
+          createdAtMs: Date.now()
+        });
+
+        await recordAuditLog(
+          'BOSS AI OVERSEER',
+          'ERROR_ESCALATION',
+          `[${severity}] Escalated ${department} worker-bot error to Tech Guy & supervisor: "${errorSummary}"`
+        );
+
+        form.reset();
+        closeModal('modal-escalation');
+        showToast(`Escalated ${department} error to Boss AI & Tech Guy.`, 'crimson');
+      } catch (err) {
+        console.error('Escalation error:', err);
+        showToast('Failed to log error escalation.', 'crimson');
+      }
+    };
+
+    window.resolveEscalation = async (id, dept) => {
+      if (!state.user) return;
+      try {
+        await updateDoc(userDoc('escalations', id), {
+          status: 'RESOLVED',
+          resolvedAtMs: Date.now()
+        });
+        await recordAuditLog(
+          'TECH GUY + BOSS AI',
+          'ESCALATION_RESOLVED',
+          `Resolved ${dept} error escalation and restored worker-bot pipeline`
+        );
+        showToast(`Escalation resolved for ${dept}.`, 'teal');
+      } catch (err) {
+        console.error('Resolve escalation error:', err);
+      }
+    };
+
+    function renderEscalations() {
+      const list = document.getElementById('boss-escalations-list');
+      const badge = document.getElementById('boss-escalation-badge');
+      const openCount = state.escalations.filter((x) => x.status === 'OPEN').length;
+      if (badge) {
+        badge.textContent = openCount > 0 ? `${openCount} ERR` : '7 DEPT';
+        badge.className = openCount > 0
+          ? 'px-1.5 py-0.2 rounded-full bg-red-100 text-red-800 font-mono text-[10px] font-bold'
+          : 'px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 font-mono text-[10px] font-bold';
+      }
+
+      if (!list) return;
+      if (state.escalations.length === 0) {
+        list.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-center text-xs text-slate-500">
+            No unresolved worker-bot errors. Boss AI &amp; Tech Guy standing by.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.escalations
+        .map((item) => {
+          const isOpen = item.status === 'OPEN';
+          return `
+            <div class="p-3 rounded-xl border ${isOpen ? 'bg-red-50/50 border-red-200' : 'bg-slate-50 border-slate-200'} space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                    isOpen ? 'bg-red-100 text-red-800' : 'bg-teal-100 text-teal-800'
+                  }">${isOpen ? escapeHTML(item.severity) : 'RESOLVED'}</span>
+                  <span class="text-[11px] font-mono font-bold text-slate-800">${escapeHTML(item.department)}</span>
+                </div>
+                <span class="text-[10px] font-mono text-slate-400">${fmtDate(item.createdAtMs)}</span>
+              </div>
+              <p class="text-xs text-slate-800">${escapeHTML(item.errorSummary)}</p>
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[10px] font-mono text-purple-700 font-semibold">${escapeHTML(item.coordinators || 'Boss AI + Tech Guy')}</span>
+                ${
+                  isOpen
+                    ? `<button onclick="resolveEscalation('${item.id}', '${escapeHTML(item.department).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer">Resolve</button>`
+                    : `<span class="text-[10px] font-mono text-teal-700">Resolved</span>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+      });
+    };
+
+    window.openModal = (id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    };
+
+    window.closeModal = (id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    };
+
+    window.openTransactionModal = () => openModal('modal-transaction');
+    window.openSignoffModal = () => openModal('modal-signoff');
+    window.openAuditNoteModal = () => openModal('modal-audit');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAgentsBoard();
+      renderSignoffGates();
+      renderLedgerTable();
+      renderBossChat();
+      renderBossDepartments();
+      renderEscalations();
+      updateBossAutoModeUI();
+      generateDailyBriefing(false);
+      renderCanvaPresentationDeck();
+      initCommandCenter();
+    });
+  </script>
+</body>
+</html>

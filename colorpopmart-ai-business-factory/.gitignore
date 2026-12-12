@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+build/
+.cache/
+.react-router/
+prisma/*.db
+prisma/*.sqlite
+*.sqlite
+*.sqlite-journal
+.DS_Store

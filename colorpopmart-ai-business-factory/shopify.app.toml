@@ -1,0 +1,25 @@
+name = "ColorPopMart AI Business Factory"
+client_id = "YOUR_SHOPIFY_API_KEY"
+application_url = "https://YOUR_DEPLOYED_APP_URL"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "colorpopmart2.myshopify.com"
+
+[access_scopes]
+scopes = "read_products,read_orders"
+
+[auth]
+redirect_urls = [
+  "https://YOUR_DEPLOYED_APP_URL/auth/callback",
+  "https://YOUR_DEPLOYED_APP_URL/auth/shopify/callback",
+  "https://YOUR_DEPLOYED_APP_URL/api/auth/callback"
+]
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled"]
+uri = "/webhooks/app/uninstalled"

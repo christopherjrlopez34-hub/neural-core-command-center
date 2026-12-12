@@ -1,0 +1,1090 @@
+# NEXUS AI — Super Admin + Shopify Fleet Bundle
+# Save this file and run the setup script below (or extract each section) to create all project directories and files.
+
+================================================================================
+QUICK-SETUP BASH SCRIPT (Save as setup.sh and run: bash setup.sh)
+================================================================================
+#!/usr/bin/env bash
+set -e
+
+mkdir -p nexus-shopify-super-admin/src nexus-shopify-super-admin/public nexus-shopify-super-admin/supabase
+mkdir -p shopify-app-auditor/src shopify-app-auditor/tests
+
+echo "Directories created. Copy each file block below into its corresponding path."
+
+================================================================================
+PROJECT 1: nexus-shopify-super-admin
+================================================================================
+
+--- FILE: nexus-shopify-super-admin/shopify.app.toml ---
+name = "NEXUS AI Super Admin"
+client_id = "YOUR_SHOPIFY_PARTNER_CLIENT_ID"
+application_url = "https://your-tunnel-or-server-url.com"
+embedded = true
+
+[access_scopes]
+scopes = "read_products,write_products,read_orders,read_inventory,write_inventory"
+
+[auth]
+redirect_urls = [
+  "https://your-tunnel-or-server-url.com/auth/callback"
+]
+
+[webhooks]
+api_version = "2025-01"
+
+--- FILE: nexus-shopify-super-admin/package.json ---
+{
+  "name": "nexus-shopify-super-admin",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openai/agents": "^0.0.10",
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
+
+--- FILE: nexus-shopify-super-admin/tsconfig.json ---
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist"
+  },
+  "include": ["src/**/*"]
+}
+
+--- FILE: nexus-shopify-super-admin/.env ---
+OPENAI_API_KEY=your_server_side_openai_key
+OPENAI_MODEL=gpt-4.1
+
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_ANON_KEY=your_supabase_public_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_private_service_role_key
+OWNER_USER_ID=your_supabase_owner_user_uuid
+
+SHOPIFY_STORE_DOMAIN=your-store-name.myshopify.com
+SHOPIFY_ADMIN_TOKEN=shpat_xxxxxxxxxxxxxxxxxxxxx
+SHOPIFY_CLIENT_ID=your_shopify_app_client_id
+
+PORT=8787
+
+--- FILE: nexus-shopify-super-admin/supabase/migration.sql ---
+create extension if not exists pgcrypto;
+
+create table if not exists public.agents (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id),
+  name text not null,
+  role text not null,
+  instructions text not null,
+  status text not null default 'draft'
+    check (status in ('draft','active','paused','archived')),
+  tools_allowlist jsonb not null default '[]',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.app_settings (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id),
+  setting_key text not null,
+  setting_value jsonb not null,
+  updated_at timestamptz default now(),
+  unique(owner_id, setting_key)
+);
+
+create table if not exists public.approval_requests (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id),
+  title text not null,
+  action_type text not null,
+  payload jsonb not null default '{}',
+  risk_level text not null default 'low',
+  status text not null default 'pending',
+  created_at timestamptz default now(),
+  decided_at timestamptz,
+  decided_by uuid references auth.users(id)
+);
+
+create table if not exists public.audit_log (
+  id bigint generated always as identity primary key,
+  owner_id uuid not null references auth.users(id),
+  actor text not null,
+  action text not null,
+  details jsonb not null default '{}',
+  created_at timestamptz default now()
+);
+
+create table if not exists public.chat_messages (
+  id bigint generated always as identity primary key,
+  owner_id uuid not null references auth.users(id),
+  role text not null,
+  content text not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.agent_runs (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id),
+  agent_id uuid references public.agents(id),
+  status text not null,
+  input jsonb default '{}',
+  result jsonb default '{}',
+  started_at timestamptz default now(),
+  finished_at timestamptz
+);
+
+alter table public.agents enable row level security;
+alter table public.app_settings enable row level security;
+alter table public.approval_requests enable row level security;
+alter table public.audit_log enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.agent_runs enable row level security;
+
+create policy "Owner read agents" on public.agents for select using (auth.uid() = owner_id);
+create policy "Owner read app_settings" on public.app_settings for select using (auth.uid() = owner_id);
+create policy "Owner read approval_requests" on public.approval_requests for select using (auth.uid() = owner_id);
+create policy "Owner read audit_log" on public.audit_log for select using (auth.uid() = owner_id);
+create policy "Owner read chat_messages" on public.chat_messages for select using (auth.uid() = owner_id);
+create policy "Owner read agent_runs" on public.agent_runs for select using (auth.uid() = owner_id);
+
+--- FILE: nexus-shopify-super-admin/src/nexusAgent.ts ---
+import { Agent, run, tool } from "@openai/agents";
+import { z } from "zod";
+import { createClient } from "@supabase/supabase-js";
+
+const db = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
+
+function cleanShopDomain(raw: string): string {
+  return raw.replace(/^https?:\/\//i, "").replace(/^:\/\//, "").replace(/\/+$/, "");
+}
+
+export async function shopifyGraphQL(query: string, variables: Record<string, unknown> = {}) {
+  const domain = cleanShopDomain(process.env.SHOPIFY_STORE_DOMAIN || "");
+  const token = process.env.SHOPIFY_ADMIN_TOKEN || "";
+  if (!domain || domain === "myshopify.com" || !token || token.includes("xxxxx")) {
+    throw new Error("Configure a valid SHOPIFY_STORE_DOMAIN and SHOPIFY_ADMIN_TOKEN in .env");
+  }
+
+  const res = await fetch(`https://${domain}/admin/api/2025-01/graphql.json`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Shopify-Access-Token": token,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+
+  if (!res.ok) throw new Error(`Shopify GraphQL HTTP ${res.status}`);
+  return res.json();
+}
+
+async function logAudit(ownerId: string, action: string, details: Record<string, unknown>) {
+  await db.from("audit_log").insert({
+    owner_id: ownerId,
+    actor: "NEXUS_SUPER_ADMIN",
+    action,
+    details,
+  });
+}
+
+export function createNexus(ownerId: string) {
+  const inspectAgents = tool({
+    name: "inspect_agents",
+    description: "List all registered business agents and their statuses.",
+    parameters: z.object({}),
+    execute: async () => {
+      const { data, error } = await db
+        .from("agents")
+        .select("id,name,role,status,tools_allowlist")
+        .eq("owner_id", ownerId);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const createAgent = tool({
+    name: "create_agent",
+    description: "Create a new draft business agent in the command center.",
+    parameters: z.object({
+      name: z.string().min(2).max(60),
+      role: z.string().min(3).max(120),
+      instructions: z.string().min(20).max(4000),
+      tools_allowlist: z.array(z.string()).default([]),
+    }),
+    execute: async ({ name, role, instructions, tools_allowlist }) => {
+      const { data, error } = await db
+        .from("agents")
+        .insert({
+          owner_id: ownerId,
+          name,
+          role,
+          instructions,
+          status: "draft",
+          tools_allowlist,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      await logAudit(ownerId, "CREATE_DRAFT_AGENT", { agent_id: data.id, name, role });
+      return data;
+    },
+  });
+
+  const updateAppSetting = tool({
+    name: "update_app_setting",
+    description: "Update an application setting or workflow configuration key.",
+    parameters: z.object({
+      setting_key: z.string().min(1).max(100),
+      setting_value: z.any(),
+    }),
+    execute: async ({ setting_key, setting_value }) => {
+      const { data, error } = await db
+        .from("app_settings")
+        .upsert(
+          {
+            owner_id: ownerId,
+            setting_key,
+            setting_value,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "owner_id,setting_key" }
+        )
+        .select()
+        .single();
+      if (error) throw error;
+      await logAudit(ownerId, "UPDATE_APP_SETTING", { setting_key, setting_value });
+      return data;
+    },
+  });
+
+  const inspectShopifyStore = tool({
+    name: "inspect_shopify_store",
+    description: "Fetch live Shopify products, variant prices, inventory counts, and recent orders.",
+    parameters: z.object({
+      limit: z.number().int().min(1).max(25).default(10),
+    }),
+    execute: async ({ limit }) => {
+      const gql = await shopifyGraphQL(
+        `query StoreState($limit: Int!) {
+          shop { name myshopifyDomain currencyCode }
+          products(first: $limit, reverse: true) {
+            edges {
+              node {
+                id
+                title
+                status
+                totalInventory
+                variants(first: 3) {
+                  edges { node { id title price } }
+                }
+              }
+            }
+          }
+          orders(first: $limit, reverse: true) {
+            edges {
+              node {
+                id
+                name
+                createdAt
+                displayFinancialStatus
+                totalPriceSet { shopMoney { amount currencyCode } }
+              }
+            }
+          }
+        }`,
+        { limit }
+      );
+      return gql.data;
+    },
+  });
+
+  const createShopifyDraftProduct = tool({
+    name: "create_shopify_draft_product",
+    description: "Create a new product in DRAFT status on Shopify.",
+    parameters: z.object({
+      title: z.string().min(2).max(140),
+      descriptionHtml: z.string().default(""),
+      productType: z.string().default("General"),
+      vendor: z.string().default("NEXUS Store"),
+    }),
+    execute: async ({ title, descriptionHtml, productType, vendor }) => {
+      const gql = await shopifyGraphQL(
+        `mutation CreateDraft($input: ProductInput!) {
+          productCreate(input: $input) {
+            product { id title status handle }
+            userErrors { field message }
+          }
+        }`,
+        { input: { title, descriptionHtml, productType, vendor, status: "DRAFT" } }
+      );
+      await logAudit(ownerId, "SHOPIFY_CREATE_DRAFT_PRODUCT", { title, result: gql.data });
+      return gql.data;
+    },
+  });
+
+  const runPricingCopilot = tool({
+    name: "run_pricing_copilot",
+    description:
+      "Analyze Shopify product variants against target margins and queue recommended price updates for Owner approval.",
+    parameters: z.object({
+      minMarginPercent: z.number().min(5).max(90).default(30),
+      competitorAdjustmentPercent: z.number().min(-30).max(30).default(-2),
+    }),
+    execute: async ({ minMarginPercent, competitorAdjustmentPercent }) => {
+      const data = await shopifyGraphQL(`
+        query PricingScan {
+          products(first: 10, status: ACTIVE) {
+            edges {
+              node {
+                id
+                title
+                variants(first: 5) {
+                  edges {
+                    node {
+                      id
+                      title
+                      price
+                      inventoryItem { unitCost { amount } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      `);
+
+      const recommendations: Array<Record<string, unknown>> = [];
+      for (const edge of data.data?.products?.edges ?? []) {
+        const product = edge.node;
+        for (const vEdge of product.variants.edges) {
+          const variant = vEdge.node;
+          const currentPrice = Number(variant.price);
+          const unitCost = Number(variant.inventoryItem?.unitCost?.amount ?? 0);
+          if (!currentPrice) continue;
+
+          const floorPrice = unitCost > 0 ? unitCost / (1 - minMarginPercent / 100) : currentPrice * 0.9;
+          const rawTarget = currentPrice * (1 + competitorAdjustmentPercent / 100);
+          const recommendedPrice = Number(Math.max(floorPrice, rawTarget).toFixed(2));
+
+          if (Math.abs(recommendedPrice - currentPrice) >= 0.5) {
+            const { data: queued } = await db
+              .from("approval_requests")
+              .insert({
+                owner_id: ownerId,
+                title: `Reprice ${product.title} (${variant.title}): $${currentPrice} -> $${recommendedPrice}`,
+                action_type: "SHOPIFY_UPDATE_PRICE",
+                payload: {
+                  productId: product.id,
+                  variantId: variant.id,
+                  oldPrice: currentPrice,
+                  price: recommendedPrice,
+                },
+                risk_level: "medium",
+                status: "pending",
+              })
+              .select("id,title")
+              .single();
+
+            recommendations.push({
+              product: product.title,
+              currentPrice,
+              recommendedPrice,
+              approvalId: queued?.id,
+            });
+          }
+        }
+      }
+
+      await logAudit(ownerId, "PRICING_COPILOT_SCAN", {
+        scanned_count: recommendations.length,
+        minMarginPercent,
+      });
+
+      return { queued_recommendations: recommendations.length, items: recommendations };
+    },
+  });
+
+  const queueOwnerApproval = tool({
+    name: "queue_owner_approval",
+    description:
+      "Queue any high-risk action (ACTIVATE_AGENT, SHOPIFY_PUBLISH_PRODUCT, SHOPIFY_UPDATE_PRICE, LIVE_MODE_SWITCH) for explicit Owner approval.",
+    parameters: z.object({
+      title: z.string().min(3).max(140),
+      action_type: z.enum([
+        "ACTIVATE_AGENT",
+        "SHOPIFY_PUBLISH_PRODUCT",
+        "SHOPIFY_UPDATE_PRICE",
+        "LIVE_MODE_SWITCH",
+      ]),
+      payload: z.record(z.any()),
+      risk_level: z.enum(["low", "medium", "high"]),
+    }),
+    execute: async ({ title, action_type, payload, risk_level }) => {
+      const { data, error } = await db
+        .from("approval_requests")
+        .insert({
+          owner_id: ownerId,
+          title,
+          action_type,
+          payload,
+          risk_level,
+          status: "pending",
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      await logAudit(ownerId, "QUEUE_OWNER_APPROVAL", { approval_id: data.id, title, risk_level });
+      return { queued: true, approval: data };
+    },
+  });
+
+  return new Agent({
+    name: "NEXUS AI — Super Admin",
+    model: process.env.OPENAI_MODEL || "gpt-4.1",
+    instructions: `
+      You are NEXUS AI — Super Admin, the highest-level business administrator for the owner's AI Money Command Center and connected Shopify store.
+      - The authenticated user is the sole Owner. Never bypass owner authority.
+      - Manage agents, settings, workflows, and Shopify drafts directly using your tools.
+      - NEVER activate live agents, publish Shopify products, change live prices, or switch to LIVE mode without calling queue_owner_approval first.
+      - Keep answers concise, crisp, and actionable for both dashboard display and voice readout.
+    `,
+    tools: [
+      inspectAgents,
+      createAgent,
+      updateAppSetting,
+      inspectShopifyStore,
+      createShopifyDraftProduct,
+      runPricingCopilot,
+      queueOwnerApproval,
+    ],
+  });
+}
+
+export async function handleNexusCommand(ownerId: string, userMessage: string) {
+  await db.from("chat_messages").insert({
+    owner_id: ownerId,
+    role: "user",
+    content: userMessage,
+  });
+
+  const nexus = createNexus(ownerId);
+  const result = await run(nexus, userMessage);
+  const replyText = String(result.finalOutput ?? "Command executed.");
+
+  await db.from("chat_messages").insert({
+    owner_id: ownerId,
+    role: "assistant",
+    content: replyText,
+  });
+
+  return replyText;
+}
+
+--- FILE: nexus-shopify-super-admin/src/chiefOrchestrator.ts ---
+import { Agent, run, tool } from "@openai/agents";
+import { z } from "zod";
+import { createClient } from "@supabase/supabase-js";
+
+const db = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
+
+export function createChiefOrchestrator(ownerId: string) {
+  const getFleetRoster = tool({
+    name: "get_fleet_roster",
+    description: "Retrieve all registered specialist agents, their roles, statuses, and allowed tools.",
+    parameters: z.object({}),
+    execute: async () => {
+      const { data, error } = await db
+        .from("agents")
+        .select("id,name,role,status,tools_allowlist")
+        .eq("owner_id", ownerId);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const delegateSpecialistTask = tool({
+    name: "delegate_specialist_task",
+    description: "Assign a concrete task with priority, dependencies, and verification criteria to a specialist agent.",
+    parameters: z.object({
+      agentId: z.string().uuid().optional(),
+      specialistName: z.string(),
+      bucket: z.enum(["CORE_PRODUCTION", "SYSTEMS_GUARDRAILS", "GROWTH_REVIEW"]),
+      taskTitle: z.string(),
+      instructions: z.string(),
+      priority: z.enum(["P0_CRITICAL", "P1_HIGH", "P2_NORMAL"]),
+      verificationCriteria: z.string(),
+    }),
+    execute: async ({
+      agentId,
+      specialistName,
+      bucket,
+      taskTitle,
+      instructions,
+      priority,
+      verificationCriteria,
+    }) => {
+      const { data: runRecord, error } = await db
+        .from("agent_runs")
+        .insert({
+          owner_id: ownerId,
+          agent_id: agentId ?? null,
+          status: "delegated_pending_verification",
+          input: { specialistName, bucket, taskTitle, instructions, priority, verificationCriteria },
+          result: { verified: false, evidence: null },
+        })
+        .select("id,status,started_at")
+        .single();
+
+      if (error) throw error;
+
+      await db.from("audit_log").insert({
+        owner_id: ownerId,
+        actor: "CHIEF_ORCHESTRATOR",
+        action: "DELEGATE_TASK",
+        details: { run_id: runRecord.id, specialistName, bucket, taskTitle, priority },
+      });
+
+      return { delegated: true, runId: runRecord.id, specialistName, status: runRecord.status };
+    },
+  });
+
+  const verifyTaskEvidence = tool({
+    name: "verify_task_evidence",
+    description: "Mark a delegated run as verified ONLY after inspecting concrete proof.",
+    parameters: z.object({
+      runId: z.string().uuid(),
+      evidenceSummary: z.string().min(10),
+      passed: z.boolean(),
+    }),
+    execute: async ({ runId, evidenceSummary, passed }) => {
+      const status = passed ? "verified_complete" : "failed_verification";
+      const { data, error } = await db
+        .from("agent_runs")
+        .update({
+          status,
+          result: { verified: passed, evidence: evidenceSummary },
+          finished_at: new Date().toISOString(),
+        })
+        .eq("id", runId)
+        .eq("owner_id", ownerId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const requestOwnerGateApproval = tool({
+    name: "request_owner_gate_approval",
+    description: "Mandatory approval gate before financial commitments, publishing, or live Shopify mutations.",
+    parameters: z.object({
+      title: z.string(),
+      actionType: z.string(),
+      estimatedCostUsd: z.number().min(0).default(0),
+      riskLevel: z.enum(["low", "medium", "high"]),
+      payload: z.record(z.any()),
+    }),
+    execute: async ({ title, actionType, estimatedCostUsd, riskLevel, payload }) => {
+      const { data, error } = await db
+        .from("approval_requests")
+        .insert({
+          owner_id: ownerId,
+          title,
+          action_type: actionType,
+          payload: { ...payload, estimatedCostUsd },
+          risk_level: riskLevel,
+          status: "pending",
+        })
+        .select("id,title,status")
+        .single();
+
+      if (error) throw error;
+      return { gated: true, approvalId: data.id, status: "pending_owner_approval" };
+    },
+  });
+
+  return new Agent({
+    name: "Chief Orchestrator — AI Fleet Commander",
+    model: process.env.OPENAI_MODEL || "gpt-4.1",
+    instructions: `
+      You are the Chief Orchestrator — AI Fleet Commander.
+      Never claim a task is completed unless verified with concrete evidence.
+      Always route spending, publishing, or live store writes through request_owner_gate_approval.
+      Output strictly in 7 sections: 1. Objective, 2. Execution plan, 3. Assigned specialists, 4. Actions and results, 5. Verified completion, 6. Risks or blockers, 7. Next highest-value action.
+    `,
+    tools: [getFleetRoster, delegateSpecialistTask, verifyTaskEvidence, requestOwnerGateApproval],
+  });
+}
+
+export async function runFleetCommander(ownerId: string, directive: string) {
+  const commander = createChiefOrchestrator(ownerId);
+  const result = await run(commander, directive);
+  return String(result.finalOutput ?? "");
+}
+
+--- FILE: nexus-shopify-super-admin/src/server.ts ---
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import path from "path";
+import { createClient } from "@supabase/supabase-js";
+import { handleNexusCommand, shopifyGraphQL } from "./nexusAgent.js";
+import { runFleetCommander } from "./chiefOrchestrator.js";
+
+const app = express();
+const PORT = Number(process.env.PORT || 8787);
+
+const db = createClient(
+  process.env.SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
+
+function extractUserErrors(graphqlResponse: any): Array<{ field?: string[]; message: string }> {
+  if (!graphqlResponse?.data) return [];
+  const errors: Array<{ field?: string[]; message: string }> = [];
+  for (const val of Object.values(graphqlResponse.data)) {
+    if (val && typeof val === "object" && Array.isArray((val as any).userErrors)) {
+      errors.push(...(val as any).userErrors);
+    }
+  }
+  return errors;
+}
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        "frame-ancestors": ["'self'", "https://*.myshopify.com", "https://admin.shopify.com"],
+        "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://cdn.shopify.com"],
+      },
+    },
+  })
+);
+app.use(cors());
+app.use(express.json());
+app.use("/api/", rateLimit({ windowMs: 60_000, max: 60 }));
+app.use(express.static(path.join(process.cwd(), "public")));
+
+export async function verifyOwner(req: any, res: any, next: any) {
+  try {
+    const token = req.headers.authorization?.replace("Bearer ", "");
+    if (!token) return res.status(401).json({ error: "Authentication required" });
+
+    const supabase = createClient(
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_ANON_KEY!
+    );
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data.user) return res.status(401).json({ error: "Invalid session" });
+
+    if (data.user.id !== process.env.OWNER_USER_ID) {
+      return res.status(403).json({ error: "Owner authorization required" });
+    }
+    req.ownerId = data.user.id;
+    next();
+  } catch {
+    return res.status(401).json({ error: "Authentication failed" });
+  }
+}
+
+app.get("/api/nexus/health", verifyOwner, async (_req, res) => {
+  try {
+    const shop = await shopifyGraphQL(`{ shop { name myshopifyDomain currencyCode } }`);
+    res.json({ ok: true, shop: shop.data?.shop });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/nexus/state", verifyOwner, async (req: any, res) => {
+  const [agents, settings, approvals, audit, chat] = await Promise.all([
+    db.from("agents").select("*").eq("owner_id", req.ownerId).order("created_at", { ascending: false }),
+    db.from("app_settings").select("*").eq("owner_id", req.ownerId),
+    db.from("approval_requests").select("*").eq("owner_id", req.ownerId).eq("status", "pending").order("created_at", { ascending: false }),
+    db.from("audit_log").select("*").eq("owner_id", req.ownerId).order("created_at", { ascending: false }).limit(20),
+    db.from("chat_messages").select("*").eq("owner_id", req.ownerId).order("created_at", { ascending: false }).limit(20),
+  ]);
+
+  res.json({
+    agents: agents.data ?? [],
+    settings: settings.data ?? [],
+    approvals: approvals.data ?? [],
+    audit: audit.data ?? [],
+    chat: (chat.data ?? []).reverse(),
+  });
+});
+
+app.post("/api/nexus/command", verifyOwner, async (req: any, res) => {
+  try {
+    const { message } = req.body;
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({ error: "Command message is required" });
+    }
+    const reply = await handleNexusCommand(req.ownerId, message);
+    res.json({ reply });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "NEXUS execution failed" });
+  }
+});
+
+app.post("/api/nexus/orchestrate", verifyOwner, async (req: any, res) => {
+  try {
+    const report = await runFleetCommander(req.ownerId, req.body.directive);
+    res.json({ report });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/nexus/approvals/:id/decide", verifyOwner, async (req: any, res) => {
+  const { id } = req.params;
+  const { decision } = req.body;
+  if (decision !== "approved" && decision !== "rejected") {
+    return res.status(400).json({ error: "Decision must be 'approved' or 'rejected'" });
+  }
+
+  const { data: lockedItem, error: lockError } = await db
+    .from("approval_requests")
+    .update({
+      status: decision === "approved" ? "executing" : "rejected",
+      decided_at: new Date().toISOString(),
+      decided_by: req.ownerId,
+    })
+    .eq("id", id)
+    .eq("owner_id", req.ownerId)
+    .eq("status", "pending")
+    .select("*")
+    .single();
+
+  if (lockError || !lockedItem) {
+    return res.status(409).json({ error: "Approval already processed or not found" });
+  }
+
+  if (decision === "rejected") {
+    await db.from("audit_log").insert({
+      owner_id: req.ownerId,
+      actor: "OWNER",
+      action: "APPROVAL_REJECTED",
+      details: { approval_id: id, title: lockedItem.title },
+    });
+    return res.json({ ok: true, decision: "rejected" });
+  }
+
+  let executionResult: unknown = {};
+  try {
+    if (lockedItem.action_type === "ACTIVATE_AGENT" && lockedItem.payload.agent_id) {
+      await db.from("agents").update({ status: "active" }).eq("id", lockedItem.payload.agent_id);
+      executionResult = { activated_agent: lockedItem.payload.agent_id };
+    } else if (lockedItem.action_type === "SHOPIFY_PUBLISH_PRODUCT" && lockedItem.payload.productId) {
+      const gql = await shopifyGraphQL(
+        `mutation PublishProduct($input: ProductInput!) {
+          productUpdate(input: $input) {
+            product { id title status }
+            userErrors { field message }
+          }
+        }`,
+        { input: { id: lockedItem.payload.productId, status: "ACTIVE" } }
+      );
+      const userErrors = extractUserErrors(gql);
+      if (userErrors.length > 0) throw new Error(JSON.stringify(userErrors));
+      executionResult = gql.data;
+    } else if (lockedItem.action_type === "SHOPIFY_UPDATE_PRICE") {
+      const gql = await shopifyGraphQL(
+        `mutation UpdatePrice($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+          productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+            productVariants { id price }
+            userErrors { field message }
+          }
+        }`,
+        {
+          productId: lockedItem.payload.productId,
+          variants: [{ id: lockedItem.payload.variantId, price: String(lockedItem.payload.price) }],
+        }
+      );
+      const userErrors = extractUserErrors(gql);
+      if (userErrors.length > 0) throw new Error(JSON.stringify(userErrors));
+      executionResult = gql.data;
+    } else if (lockedItem.action_type === "LIVE_MODE_SWITCH") {
+      await db.from("app_settings").upsert(
+        { owner_id: req.ownerId, setting_key: "operating_mode", setting_value: "LIVE" },
+        { onConflict: "owner_id,setting_key" }
+      );
+      executionResult = { operating_mode: "LIVE" };
+    }
+
+    await db.from("approval_requests").update({ status: "approved" }).eq("id", id);
+    await db.from("audit_log").insert({
+      owner_id: req.ownerId,
+      actor: "OWNER",
+      action: "APPROVAL_APPROVED_VERIFIED",
+      details: { approval_id: id, title: lockedItem.title, executionResult },
+    });
+
+    return res.json({ ok: true, decision: "approved", executionResult });
+  } catch (err: any) {
+    await db.from("approval_requests").update({ status: "failed" }).eq("id", id);
+    await db.from("audit_log").insert({
+      owner_id: req.ownerId,
+      actor: "OWNER",
+      action: "APPROVAL_EXECUTION_FAILED",
+      details: { approval_id: id, title: lockedItem.title, error: err.message },
+    });
+    return res.status(502).json({ ok: false, error: err.message });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`NEXUS AI — Super Admin running on http://localhost:${PORT}`);
+});
+
+--- FILE: nexus-shopify-super-admin/public/index.html ---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS AI — Super Admin | Autonomous Business Command</title>
+  <meta name="shopify-api-key" content="YOUR_SHOPIFY_PARTNER_CLIENT_ID" />
+  <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --bg:#070b14; --panel:#0f172a; --border:#1e293b; --cyan:#38bdf8; --green:#4ade80; --amber:#fbbf24; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: #0b1120; }
+    .brand { font-weight: 800; letter-spacing: 0.08em; color: var(--cyan); }
+    .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #1e293b; color: var(--amber); }
+    .badge.live { background: rgba(74,222,128,0.15); color: var(--green); }
+    .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; padding: 1.25rem; max-width: 1400px; margin: 0 auto; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cyan); }
+    .depts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    .dept { background: #0b1120; border: 1px solid var(--border); padding: 0.65rem; border-radius: 8px; font-size: 0.8rem; }
+    .chat-log { height: 280px; overflow-y: auto; background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; font-size: 0.88rem; line-height: 1.45; }
+    .msg { margin-bottom: 0.65rem; }
+    .msg.user { color: var(--cyan); }
+    .msg.assistant { color: var(--text); }
+    .row { display: flex; gap: 0.5rem; }
+    input { flex: 1; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); background: #0b1120; color: #fff; }
+    button { padding: 0.65rem 1rem; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+    button.voice { background: #7c3aed; }
+    button.approve { background: #16a34a; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+    button.reject { background: #dc2626; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.6rem; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    #authBox { max-width: 400px; margin: 4rem auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">NEXUS AI — SUPER ADMIN</div>
+      <small style="color:var(--muted)">AUTONOMOUS BUSINESS COMMAND · AI MONEY COMMAND CENTER + SHOPIFY</small>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center;">
+      <span id="shopBadge" class="badge">SHOPIFY: CHECKING...</span>
+      <span id="modeBadge" class="badge">MODE: DEMO</span>
+    </div>
+  </header>
+
+  <div id="authBox" class="card">
+    <h2>Owner Authentication</h2>
+    <p style="font-size:0.85rem;color:var(--muted)">Sign in with your Supabase Owner account to unlock NEXUS AI Super Admin.</p>
+    <div style="display:flex;flex-direction:column;gap:0.6rem;">
+      <input id="email" type="email" placeholder="Owner email" />
+      <input id="password" type="password" placeholder="Password" />
+      <button onclick="ownerLogin()">Sign In as Owner</button>
+    </div>
+  </div>
+
+  <div id="dashboard" class="grid" style="display:none;">
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <div class="card">
+        <h2>Cyber Floorplan — 6 Autonomous Departments</h2>
+        <div class="depts">
+          <div class="dept"><strong>01 · Store Ops</strong><br><span style="color:var(--green)">Catalog & Orders</span></div>
+          <div class="dept"><strong>02 · Pricing Core</strong><br><span style="color:var(--green)">Margin Guard</span></div>
+          <div class="dept"><strong>03 · Growth & SEO</strong><br><span style="color:var(--cyan)">Organic Campaigns</span></div>
+          <div class="dept"><strong>04 · Finance Ledger</strong><br><span style="color:var(--cyan)">Unit Economics</span></div>
+          <div class="dept"><strong>05 · QA & Security</strong><br><span style="color:var(--amber)">Audit & RLS</span></div>
+          <div class="dept"><strong>06 · Fleet Command</strong><br><span style="color:var(--amber)">Orchestrator</span></div>
+        </div>
+
+        <h2>AI Command Console (Chat & Voice)</h2>
+        <div id="chatLog" class="chat-log"></div>
+        <div class="row">
+          <input id="cmdInput" placeholder="e.g. Inspect my Shopify store products and run pricing copilot..." onkeydown="if(event.key==='Enter') sendCmd()" />
+          <button onclick="sendCmd()">Send</button>
+          <button class="voice" onclick="startVoice()">Mic</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Registered Business Agents</h2>
+        <div id="agentsList"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <div class="card">
+        <h2>Human Approval Queue (Owner Gate)</h2>
+        <div id="approvalsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Administrative Audit Log</h2>
+        <div id="auditList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function api(path, options = {}) {
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token;
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+          ...(options.headers || {})
+        }
+      });
+      return res.json();
+    }
+
+    async function ownerLogin() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert(error.message);
+      initDashboard();
+    }
+
+    async function initDashboard() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      document.getElementById("authBox").style.display = "none";
+      document.getElementById("dashboard").style.display = "grid";
+
+      const health = await api("/api/nexus/health");
+      const shopBadge = document.getElementById("shopBadge");
+      if (health.ok && health.shop) {
+        shopBadge.textContent = "SHOPIFY: " + health.shop.name.toUpperCase();
+        shopBadge.classList.add("live");
+      } else {
+        shopBadge.textContent = "SHOPIFY: DISCONNECTED";
+      }
+      await refreshState();
+    }
+
+    async function refreshState() {
+      const state = await api("/api/nexus/state");
+      const modeSetting = (state.settings || []).find(s => s.setting_key === "operating_mode");
+      const modeBadge = document.getElementById("modeBadge");
+      const mode = modeSetting?.setting_value || "DEMO";
+      modeBadge.textContent = "MODE: " + mode;
+      if (mode === "LIVE") modeBadge.classList.add("live");
+
+      const chatLog = document.getElementById("chatLog");
+      chatLog.innerHTML = (state.chat || []).map(m =>
+        `<div class="msg ${m.role}"><strong>${m.role === "user" ? "OWNER" : "NEXUS AI"}:</strong> ${m.content}</div>`
+      ).join("");
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      document.getElementById("agentsList").innerHTML = (state.agents || []).map(a =>
+        `<div class="item"><div><strong>${a.name}</strong> — ${a.role}</div><span class="badge">${a.status}</span></div>`
+      ).join("") || "<small style='color:var(--muted)'>No agents created yet. Ask NEXUS to create one.</small>";
+
+      document.getElementById("approvalsList").innerHTML = (state.approvals || []).map(p =>
+        `<div class="item">
+          <div><strong>${p.title}</strong><br><small style="color:var(--muted)">Risk: ${p.risk_level} · ${p.action_type}</small></div>
+          <div style="display:flex;gap:0.35rem;">
+            <button class="approve" onclick="decide('${p.id}','approved')">Approve</button>
+            <button class="reject" onclick="decide('${p.id}','rejected')">Reject</button>
+          </div>
+        </div>`
+      ).join("") || "<small style='color:var(--muted)'>No pending approvals.</small>";
+
+      document.getElementById("auditList").innerHTML = (state.audit || []).map(l =>
+        `<div class="item"><div><strong>${l.action}</strong> <small style="color:var(--muted)">(${l.actor})</small></div><small style="color:var(--muted)">${new Date(l.created_at).toLocaleTimeString()}</small></div>`
+      ).join("");
+    }
+
+    async function sendCmd(voiceText = null) {
+      const input = document.getElementById("cmdInput");
+      const text = voiceText || input.value.trim();
+      if (!text) return;
+      input.value = "";
+      const res = await api("/api/nexus/command", {
+        method: "POST",
+        body: JSON.stringify({ message: text })
+      });
+      if (res.reply && voiceText && "speechSynthesis" in window) {
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(res.reply));
+      }
+      await refreshState();
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("Speech recognition not supported in this browser.");
+      const rec = new SR();
+      rec.lang = "en-US";
+      rec.onresult = (e) => {
+        const transcript = e.results?.[0]?.[0]?.transcript;
+        if (transcript) sendCmd(transcript);
+      };
+      rec.start();
+    }
+
+    async function decide(id, decision) {
+      await api(`/api/nexus/approvals/${id}/decide`, {
+        method: "POST",
+        body: JSON.stringify({ decision })
+      });
+      await refreshState();
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: nexus-ai-os-api
+    runtime: node
+    plan: starter
+    buildCommand: cd nexus-shopify-super-admin && npm install && npm run typecheck
+    startCommand: cd nexus-shopify-super-admin && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OWNER_USER_ID
+        sync: false
+      - key: SHOPIFY_STORE_DOMAIN
+        sync: false
+      - key: SHOPIFY_ADMIN_TOKEN
+        sync: false
+  - type: worker
+    name: nexus-ai-os-division-worker
+    runtime: node
+    plan: starter
+    buildCommand: cd nexus-shopify-super-admin && npm install && npm run typecheck
+    startCommand: cd nexus-shopify-super-admin && npm run worker
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

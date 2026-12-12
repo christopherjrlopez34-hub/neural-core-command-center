@@ -25,5 +25,186 @@
   <script>
   (()=>{const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};let tasks=read('colorpopmart-owner-tasks-v1'),missions=read('colorpopmart-owner-missions-v1');const $=id=>document.getElementById(id);function save(k,v){localStorage.setItem(k,JSON.stringify(v)}function toast(m){$('toast').textContent=m;$('toast').className='toast show';setTimeout(()=>$('toast').className='toast',2400)}function renderTasks(){let open=tasks.filter(t=>!t.done).length;$('taskCount').textContent=open+' OPEN';if(!tasks.length){$('taskList').innerHTML='<div class="empty-state"><strong>No tasks yet</strong></div>';return}$('taskList').innerHTML=tasks.map((t,i)=>`<label class="task-item ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span>${t.text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span><button type="button" data-delete="${i}">×</button></label>`).join('');document.querySelectorAll('[data-task]').forEach(x=>x.onchange=()=>{tasks[+x.dataset.task].done=x.checked;save('colorpopmart-owner-tasks-v1',tasks);renderTasks()});document.querySelectorAll('[data-delete]').forEach(x=>x.onclick=()=>{tasks.splice(+x.dataset.delete,1);save('colorpopmart-owner-tasks-v1',tasks);renderTasks()})}function renderMissions(){ $('missionList').innerHTML=missions.map(m=>`<div class="mission-item"></div>`).join('');document.querySelectorAll('.mission-item').forEach((x,i)=>x.textContent=missions[i])}$('taskForm').onsubmit=e=>{e.preventDefault();let i=$('taskInput'),v=i.value.trim();if(!v)return;tasks.unshift({text:v,done:false});save('colorpopmart-owner-tasks-v1',tasks);i.value='';renderTasks();toast('Task saved locally')};$('missionForm').onsubmit=e=>{e.preventDefault();let i=$('missionInput'),v=i.value.trim();if(!v)return;missions.unshift(v);save('colorpopmart-owner-missions-v1',missions);i.value='';renderMissions();toast('Mission saved locally')};document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{let s=b.dataset.section;$('breadcrumb').textContent=s.toUpperCase();document.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===b));if(s==='dashboard')scrollTo({top:0,behavior:'smooth'});else if($(s))$(s).scrollIntoView({behavior:'smooth'})});document.querySelector('[data-go="tasks"]').onclick=()=>{$('tasks').scrollIntoView({behavior:'smooth'});$('taskInput').focus()};document.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>toast(b.dataset.message));renderTasks();renderMissions()})();
   </script>
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="Neural Core — ColorPopMart business command center">
+  <title>Neural Core | ColorPopMart</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div><strong>NEURAL CORE</strong><small>COLORPOPMART</small></div>
+      </div>
+      <div class="system-state"><span class="pulse"></span> LOCAL WORKSPACE</div>
+      <nav id="navigation">
+        <button class="nav-item active" data-page="overview">◈ <span>Command Center</span></button>
+        <button class="nav-item" data-page="departments">⌘ <span>Departments</span></button>
+        <button class="nav-item" data-page="manufacturing">⚙ <span>Minion Manufacturing</span><b>001</b></button>
+        <button class="nav-item" data-page="tasks">▤ <span>Task Queue</span><b id="task-count">0</b></button>
+        <button class="nav-item" data-page="approvals">◇ <span>Approval Queue</span><b id="approval-count">0</b></button>
+        <button class="nav-item" data-page="ledger">▥ <span>Revenue Ledger</span></button>
+        <button class="nav-item" data-page="settings">⚙ <span>System Settings</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="owner-card"><span class="owner-dot"></span><div><strong>Owner Workspace</strong><small>External actions locked</small></div></div>
+        <small class="version">NEURAL CORE · V1.1</small>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-toggle" class="mobile-menu" aria-label="Open navigation">☰</button>
+        <div><div class="eyebrow">COLORPOPMART / BUSINESS OPERATIONS</div><h1 id="page-title">Command Center</h1></div>
+        <div class="top-status"><span class="pulse"></span><span>SAFE MODE</span></div>
+      </header>
+      <div id="storage-warning" class="storage-warning" role="status" hidden>Browser storage is unavailable. Changes may not persist after you close this page.</div>
+      <section class="page active" id="page-overview">
+        <div class="hero-panel">
+          <div class="hero-copy">
+            <div class="eyebrow green">EXECUTIVE CONTROL SYSTEM</div>
+            <h2>Your business.<br><span>Your command.</span></h2>
+            <p>One workspace for planning, coordinating, reviewing, and tracking ColorPopMart operations.</p>
+            <button class="primary-btn" data-go="tasks">＋ Create a task</button>
+          </div>
+          <div class="core-visual" aria-label="Boss AI connected to seven business departments">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+            <div class="core"><small>BOSS AI</small><strong>CEO</strong><span>CONTROL HUB</span></div>
+            <span class="orbit-dept dept-sales">SALES</span><span class="orbit-dept dept-deals">DEALS</span>
+            <span class="orbit-dept dept-marketing">MARKETING</span><span class="orbit-dept dept-service">SERVICE</span>
+            <span class="orbit-dept dept-ops">OPERATIONS</span><span class="orbit-dept dept-office">BACK OFFICE</span>
+            <span class="orbit-dept dept-intel">INTELLIGENCE</span>
+          </div>
+        </div>
+        <div class="workflow-strip" aria-label="Business workflow">
+          <div class="workflow-step"><span>01</span><strong>DATA AUDIT</strong><small>Verify source data</small></div>
+          <i>→</i><div class="workflow-step"><span>02</span><strong>OPPORTUNITIES</strong><small>Identify next actions</small></div>
+          <i>→</i><div class="workflow-step"><span>03</span><strong>TASK QUEUE</strong><small>Assign and track work</small></div>
+          <i>→</i><div class="workflow-step"><span>04</span><strong>OWNER GATE</strong><small>Approve external actions</small></div>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">WORKSPACE STATUS</div><h2>Operations overview</h2></div><span class="tag">LOCAL DEVICE DATA</span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>Open tasks</span><strong id="stat-open">0</strong><small>Tasks in your queue</small></article>
+          <article class="stat-card"><span>Awaiting approval</span><strong id="stat-approval">0</strong><small>Owner review required</small></article>
+          <article class="stat-card"><span>Completed tasks</span><strong id="stat-complete">0</strong><small>Marked complete locally</small></article>
+          <article class="stat-card"><span>Verified revenue</span><strong>—</strong><small>No live financial source connected</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel">
+            <div class="panel-heading"><div><div class="eyebrow">EXECUTIVE COORDINATION</div><h3>Boss AI</h3></div><span class="tag amber">PLANNING MODE</span></div>
+            <p class="muted">Boss AI is the planned coordinator for the seven departments. In this first version, it does not execute AI tasks or contact external services.</p>
+            <div class="capability-list"><div><span class="mini-icon">✓</span> Organize work by department</div><div><span class="mini-icon">✓</span> Track task status and priorities</div><div><span class="mini-icon">✓</span> Hold external actions for owner approval</div></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><div class="eyebrow">RECENT WORK</div><h3>Task activity</h3></div><button class="text-btn" data-go="tasks">View queue →</button></div>
+            <div id="recent-tasks" class="empty-state">No tasks yet. Create your first task to get started.</div>
+          </article>
+          <article class="panel integration-panel">
+            <div class="panel-heading"><div><div class="eyebrow">STORE CONNECTION</div><h3>Shopify · ColorPopMart</h3></div><span class="tag amber">NOT CONNECTED</span></div>
+            <p class="muted">This dashboard does not currently read your Shopify store. Product, order, inventory, and sales figures will remain blank until a secure Shopify app connection is configured.</p>
+            <div class="connection-line"><span class="connection-dot"></span><strong>Live store data unavailable in this app</strong></div>
+            <button class="text-btn" data-go="settings">View integration settings →</button>
+          </article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">SEVEN OPERATING UNITS</div><h2>Department network</h2></div><button class="text-btn" data-go="departments">View all →</button></div>
+        <div class="department-grid" id="overview-departments"></div>
+      </section>
+      <section class="page" id="page-departments">
+        <div class="page-intro"><div class="eyebrow">WORKFORCE STRUCTURE</div><h2>Seven departments</h2><p>Organize work by business function. Department cards are planning workspaces, not autonomous agents.</p></div>
+        <div class="department-grid large" id="all-departments"></div>
+      </section>
+      <section class="page" id="page-manufacturing">
+        <div class="page-intro"><div class="eyebrow">BUSINESS DIVISION 001</div><h2>MINION MANUFACTURING</h2><p>Digital product assembly line for planners, business kits, game apps, and future software products. Owner-controlled safe mode.</p></div>
+        <div class="manufacturing-hero">
+          <div><span class="eyebrow green">PRODUCTION CONTROL</span><h3 id="production-state">Production paused</h3><p id="production-note">The factory is configured for planning. Starting production queues local work only; it does not run autonomous AI jobs.</p></div>
+          <div class="button-row"><button id="production-start" class="primary-btn">▶ Start production</button><button id="production-pause" class="secondary-btn">Ⅱ Pause</button></div>
+        </div>
+        <div class="stats-grid manufacturing-stats">
+          <article class="stat-card"><span>Agents configured</span><strong>10</strong><small>Execution not connected</small></article>
+          <article class="stat-card"><span>Product drafts</span><strong id="factory-product-count">4</strong><small>Owner-editable catalog</small></article>
+          <article class="stat-card"><span>Queued production tasks</span><strong id="factory-task-count">0</strong><small>Stored on this device</small></article>
+          <article class="stat-card"><span>Verified sales</span><strong>—</strong><small>No payment source connected</small></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">FACTORY WORKCELLS</div><h2>Product creation departments</h2></div><span class="tag">DIGITAL + SOFTWARE</span></div>
+        <div class="workcell-grid">
+          <article class="workcell-card"><span>01</span><h3>Planner & Workbook Studio</h3><p>Planners, trackers, journals, worksheets, and printable kits.</p><button class="small-btn" data-workcell="Planner & Workbook Studio">Create work task →</button></article>
+          <article class="workcell-card"><span>02</span><h3>Game & Interactive App Foundry</h3><p>Browser games, mobile game concepts, interactive learning tools, and prototypes.</p><button class="small-btn" data-workcell="Game & Interactive App Foundry">Create work task →</button></article>
+          <article class="workcell-card"><span>03</span><h3>Web App & Micro-SaaS Lab</h3><p>Small web apps, calculators, dashboards, utilities, and subscription concepts.</p><button class="small-btn" data-workcell="Web App & Micro-SaaS Lab">Create work task →</button></article>
+          <article class="workcell-card"><span>04</span><h3>Digital Publishing Studio</h3><p>Guides, ebooks, templates, educational resources, and publishing packages.</p><button class="small-btn" data-workcell="Digital Publishing Studio">Create work task →</button></article>
+          <article class="workcell-card"><span>05</span><h3>Creative Asset Factory</h3><p>Icons, graphics, social assets, product previews, and brand kits.</p><button class="small-btn" data-workcell="Creative Asset Factory">Create work task →</button></article>
+          <article class="workcell-card"><span>06</span><h3>Automation & Workflow Lab</h3><p>Reusable workflow templates, automations, integrations, and SOP packs.</p><button class="small-btn" data-workcell="Automation & Workflow Lab">Create work task →</button></article>
+          <article class="workcell-card"><span>07</span><h3>Education & Training Studio</h3><p>Courses, lesson packs, tutorials, checklists, and training resources.</p><button class="small-btn" data-workcell="Education & Training Studio">Create work task →</button></article>
+          <article class="workcell-card"><span>08</span><h3>Physical Product & POD Lab</h3><p>Print-ready designs, notebooks, merchandise concepts, and supplier quote research.</p><button class="small-btn" data-workcell="Physical Product & POD Lab">Create work task →</button></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">ASSEMBLY LINE</div><h2>Production stages</h2></div><span class="tag amber">MANUAL QUEUE · SAFE MODE</span></div>
+        <div class="assembly-line" id="assembly-line"></div>
+        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">10 AGENT ROLES</span></div>
+        <div id="minion-fleet" class="agent-grid"></div>
+        <div class="section-heading"><div><div class="eyebrow">PRODUCT FACTORY</div><h2>Product catalog</h2></div><span class="tag green">DRAFT CATALOG</span></div>
+        <div id="factory-products" class="factory-products"></div>
+        <div class="section-heading"><div><div class="eyebrow">DIVISION OPERATIONS</div><h2>Orders, inventory & financials</h2></div><span class="tag amber">LIVE DATA NOT CONNECTED</span></div>
+        <div class="stats-grid division-finance">
+          <article class="stat-card"><span>Customer orders</span><strong>—</strong><small>Awaiting authorized order source</small></article>
+          <article class="stat-card"><span>Gross revenue</span><strong>—</strong><small>Verified transactions only</small></article>
+          <article class="stat-card"><span>Expenses / fees</span><strong>—</strong><small>No financial source connected</small></article>
+          <article class="stat-card"><span>Net profit</span><strong>—</strong><small>Cannot calculate without verified inputs</small></article>
+        </div>
+        <div class="content-grid division-records">
+          <article class="panel"><h3>Customer order desk</h3><p class="muted">No customer orders have been imported into this division. Test orders will be kept separate from live orders.</p><div class="empty-state">Order inbox awaiting Shopify / PayPal / Stripe connection</div></article>
+          <article class="panel"><h3>Inventory & file fulfillment</h3><p class="muted">Digital inventory is tracked by approved file version and delivery readiness. Physical inventory is not purchased or stocked.</p><div class="connection-line"><span class="connection-dot"></span><strong>Flagship planner files generated; not uploaded to storefront storage yet</strong></div></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">SALES CHANNELS</div><h2>Marketplace connections</h2></div></div>
+        <div class="channel-grid">
+          <article class="panel"><h3>Neural Core storefront</h3><p class="muted">Storefront module planned. Not yet connected to checkout or Shopify.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Payhip</h3><p class="muted">Manual listing and order reconciliation only.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Etsy</h3><p class="muted">Manual listing and order reconciliation only.</p><span class="tag amber">NOT CONNECTED</span></article>
+          <article class="panel"><h3>Shopify · ColorPopMart</h3><p class="muted">No Shopify app authorization configured for this division.</p><span class="tag amber">NOT CONNECTED</span></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">OWNER REVIEW</div><h2>Product approval gate</h2></div><button class="text-btn" data-go="approvals">Open approval queue →</button></div>
+        <div class="notice"><strong>Nothing publishes automatically.</strong> Product approval here records a local review request only. Payment capture, refunds, publishing, and purchases remain disabled until secure integrations are built and tested.</div>
+      </section>
+      <section class="page" id="page-tasks">
+        <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create and track work. Tasks are stored in this browser on this device.</p></div>
+        <form id="task-form" class="panel task-form">
+          <div class="form-title"><h3>Create a task</h3><span class="tag green">LOCAL TASK</span></div>
+          <label for="task-title">Task title</label>
+          <input id="task-title" maxlength="120" required placeholder="e.g. Review product descriptions">
+          <div class="form-row">
+            <div><label for="task-department">Department</label><select id="task-department"></select></div>
+            <div><label for="task-priority">Priority</label><select id="task-priority"><option>Normal</option><option>High</option><option>Urgent</option><option>Low</option></select></div>
+          </div>
+          <label for="task-notes">Task notes (optional)</label>
+          <textarea id="task-notes" rows="3" placeholder="What needs to be done?"></textarea>
+          <button class="primary-btn" type="submit">＋ Add to task queue</button>
+        </form>
+        <div class="filter-row"><h3>All tasks</h3><select id="task-filter" aria-label="Filter tasks"><option value="All">All statuses</option><option>Open</option><option>In progress</option><option>Needs approval</option><option>Completed</option></select></div>
+        <div id="task-list" class="stack-list"></div>
+      </section>
+      <section class="page" id="page-approvals">
+        <div class="page-intro"><div class="eyebrow">OWNER CONTROL GATE</div><h2>Approval Queue</h2><p>Review requests before any external action. Approving here only records your local decision; it does not publish, send, spend, refund, or change Shopify.</p></div>
+        <div class="notice"><strong>Owner approval required.</strong> Live actions remain disabled in this version. An approval record is not an executed action.</div>
+        <div id="approval-list" class="stack-list"></div>
+      </section>
+      <section class="page" id="page-ledger">
+        <div class="page-intro"><div class="eyebrow">FINANCIAL RECORDS</div><h2>Revenue Ledger</h2><p>Verified revenue must come from a connected, authoritative transaction source.</p></div>
+        <div class="ledger-banner"><div class="ledger-symbol">▥</div><div><strong>No verified revenue connected</strong><p>There are no financial transactions loaded into this app. No revenue or profit is being estimated or invented.</p></div></div>
+        <div class="stats-grid"><article class="stat-card"><span>Verified revenue</span><strong>—</strong><small>Awaiting source connection</small></article><article class="stat-card"><span>Verified expenses</span><strong>—</strong><small>Awaiting source connection</small></article><article class="stat-card"><span>Net profit</span><strong>—</strong><small>Cannot calculate yet</small></article></div>
+      </section>
+      <section class="page" id="page-settings">
+        <div class="page-intro"><div class="eyebrow">CONFIGURATION</div><h2>System Settings</h2><p>Connection status and workspace controls.</p></div>
+        <div class="settings-list">
+          <article class="setting-row"><div><strong>Shopify</strong><p>Not connected to this app. No store data is being read.</p></div><span class="tag amber">DISCONNECTED</span></article>
+          <article class="setting-row"><div><strong>AI provider</strong><p>No AI provider configured. No AI requests are being sent.</p></div><span class="tag amber">DISCONNECTED</span></article>
+          <article class="setting-row"><div><strong>Cloud database</strong><p>Tasks are saved only in this browser's local storage.</p></div><span class="tag amber">LOCAL ONLY</span></article>
+          <article class="setting-row"><div><strong>External actions</strong><p>Publishing, customer messages, purchases, refunds, and spending are not enabled.</p></div><span class="tag green">LOCKED</span></article>
+        </div>
+        <div class="panel danger-zone"><h3>Workspace data</h3><p class="muted">Export a backup or clear locally saved tasks and approval records from this device.</p><div class="button-row"><button id="export-data" class="secondary-btn">Export backup</button><button id="clear-data" class="danger-btn">Clear local data</button></div></div>
+        <p class="footnote">This is version 1.0. Use a trusted device. Browser storage is not a secure cloud database and may be cleared by the browser.</p>
+      </section>
+      <footer>NEURAL CORE · COLORPOPMART <span>Independent workspace · Owner-controlled safe mode</span></footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
 </body>
 </html>
