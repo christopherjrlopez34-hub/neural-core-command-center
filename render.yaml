@@ -1,20 +1,21 @@
 services:
   - type: web
-    name: nexus-ai-os-api
+    name: colorpopmart-command-center-api
     runtime: node
     plan: starter
-    buildCommand: cd nexus-shopify-super-admin && npm install && npm run typecheck
-    startCommand: cd nexus-shopify-super-admin && npm start
+    rootDir: .
+    buildCommand: npm install && npm run build
+    startCommand: npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 10000
-      - key: OPENAI_API_KEY
+        value: "10000"
+      - key: GEMINI_API_KEY
         sync: false
-      - key: OPENAI_MODEL
-        value: gpt-4.1
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
@@ -27,20 +28,38 @@ services:
         sync: false
       - key: SHOPIFY_ADMIN_TOKEN
         sync: false
+      - key: EXECUTION_ENVIRONMENT
+        value: simulation
+
   - type: worker
-    name: nexus-ai-os-division-worker
+    name: colorpopmart-command-center-worker
     runtime: node
     plan: starter
-    buildCommand: cd nexus-shopify-super-admin && npm install && npm run typecheck
-    startCommand: cd nexus-shopify-super-admin && npm run worker
+    rootDir: .
+    buildCommand: npm install && npm run build
+    startCommand: npm run worker
     envVars:
       - key: NODE_ENV
         value: production
-      - key: OPENAI_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
-      - key: OPENAI_MODEL
-        value: gpt-4.1
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: OWNER_USER_ID
+        sync: false
+      - key: SHOPIFY_STORE_DOMAIN
+        sync: false
+      - key: SHOPIFY_ADMIN_TOKEN
+        sync: false
+      - key: SHOPIFY_STORE_TIMEZONE
+        value: America/New_York
+      - key: DAILY_BRIEFING_HOUR
+        value: "8"
+      - key: EXECUTION_ENVIRONMENT
+        value: simulation
+      - key: WORKER_POLL_INTERVAL_MS
+        value: "15000"

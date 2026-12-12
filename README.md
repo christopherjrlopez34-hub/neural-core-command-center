@@ -56,3 +56,14 @@ See `nexus-shopify-super-admin/.env.example`. `SHOPIFY_STORE_DOMAIN` and `SHOPIF
 ## Validation status
 
 This is a source-code implementation package, not a deployed application. Database migrations, provider credentials, host deployment, OAuth scopes, and end-to-end live tests still need to be completed in the target environment. Do not treat a successful local typecheck as proof of external integration.
+
+
+## Secure minion execution and Owner Approval Airlock
+
+The command-center frontend now authenticates through Supabase Auth before showing cloud tasks. It reads the owner-scoped task queue, approvals and active agent roster from Supabase. New dashboard tasks are created with the `dashboard_manual` trigger source so the background worker does not race a manual run.
+
+The existing `nexus-run-simulated-task` Edge Function is reused as the minion runner instead of adding a second endpoint. Its authenticated GET responds to the AI health check; POST accepts a task ID, selects a server-side persona by `agent_key`, calls Gemini with a constrained JSON response schema, and saves the structured result to `nexus_tasks.quality_report`. Gated drafts create a `nexus_approvals` record with action type `AI_DRAFT_REVIEW`.
+
+The Owner Approval Airlock records an owner decision only. Approval or rejection of an AI draft does not publish a Shopify product, change a price, message a customer, spend money, issue a refund, or execute another external action. Live Shopify mutations remain a separate, disabled execution path.
+
+Security controls: the Edge Function requires a valid Supabase JWT, checks the single-owner guard table, and limits the owner to five AI runs per minute. The service-role key and Gemini API key remain server-side. Apply `migration_minion_runner_owner_guard.sql` before deploying the function.
