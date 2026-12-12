@@ -4,23 +4,56 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { handleNexusCommand } from "./nexusAgent.js";
 import { runFleetCommander } from "./chiefOrchestrator.js";
 
-const requiredEnv = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "OWNER_USER_ID"] as const;
-for (const key of requiredEnv) {
-  if (!process.env[key]) console.warn(`Missing environment variable: ${key}`);
+const ConfigSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SHOPIFY_STORE_DOMAIN: z.string().trim().min(1).default("colorpopmart2.myshopify.com"),
+  SUPABASE_URL: z.string().url(),
+  SUPABASE_ANON_KEY: z.string().trim().min(1),
+  OWNER_USER_ID: z.string().uuid()
+});
+
+const configResult = ConfigSchema.safeParse(process.env);
+if (!configResult.success) {
+  const missing = configResult.error.issues
+    .filter((issue) => issue.path.length > 0)
+    .map((issue) => String(issue.path[0]));
+  console.error(`Invalid server configuration: ${[...new Set(missing)].join(", ")}`);
+  process.exit(1);
 }
 
+const config = configResult.data;
 const app = express();
-const PORT = Number(process.env.PORT || 8787);
-const SHOP_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN || "colorpopmart2.myshopify.com";
-const supabaseUrl = process.env.SUPABASE_URL || "https://missing.invalid";
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || "missing";
 
 type OwnerRequest = Request & { ownerId?: string; db?: SupabaseClient };
+type AsyncHandler = (req: OwnerRequest, res: Response, next: NextFunction) => Promise<unknown>;
+
+function asyncHandler(handler: AsyncHandler) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    Promise.resolve(handler(req as OwnerRequest, res, next)).catch(next);
+  };
+}
+
+function isAllowedOrigin(origin: string | undefined) {
+  if (!origin) return true;
+  if (config.NODE_ENV !== "production") return true;
+
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" &&
+      (parsed.hostname === "admin.shopify.com" ||
+        parsed.hostname === "myshopify.com" ||
+        parsed.hostname.endsWith(".myshopify.com"));
+  } catch {
+    return false;
+  }
+}
 
 app.use(helmet({
   contentSecurityPolicy: {
@@ -30,23 +63,14 @@ app.use(helmet({
     }
   }
 }));
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    try {
-      const parsed = new URL(origin);
-      const allowedShopifyOrigin = parsed.protocol === "https:" &&
-        (parsed.hostname === "admin.shopify.com" ||
-          parsed.hostname === "myshopify.com" ||
-          parsed.hostname.endsWith(".myshopify.com"));
-      if (allowedShopifyOrigin || process.env.NODE_ENV !== "production") {
-        return callback(null, true);
-      }
-    } catch {
-      // Reject malformed origins below.
-    }
-    return callback(new Error("Origin not allowed"));
+app.use((req, res, next) => {
+  if (!isAllowedOrigin(req.headers.origin)) {
+    return res.status(403).json({ error: "Origin not allowed." });
   }
+  return next();
+});
+app.use(cors({
+  origin: true
 }));
 app.use(express.json({ limit: "256kb" }));
 app.use("/api/", rateLimit({ windowMs: 60_000, max: 60 }));
@@ -59,19 +83,20 @@ export async function verifyOwner(req: OwnerRequest, res: Response, next: NextFu
       ? authorization.slice(7).trim()
       : "";
     if (!token) return res.status(401).json({ error: "A valid Supabase bearer token is required." });
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+    const userClient = createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false }
     });
     const { data, error } = await userClient.auth.getUser(token);
     if (error || !data.user) return res.status(401).json({ error: "Invalid or expired session." });
-    if (data.user.id !== process.env.OWNER_USER_ID) {
+    if (data.user.id !== config.OWNER_USER_ID) {
       return res.status(403).json({ error: "Owner authorization required." });
     }
     req.ownerId = data.user.id;
     req.db = userClient;
     return next();
-  } catch {
+  } catch (error) {
+    console.error("Owner authentication failed", error);
     return res.status(401).json({ error: "Authentication failed." });
   }
 }
@@ -80,31 +105,37 @@ app.get("/health", (_req, res) => res.status(200).json({
   ok: true,
   service: "colorpopmart-command-center-api",
   timestamp: new Date().toISOString(),
-  environment: process.env.NODE_ENV || "development"
+  environment: config.NODE_ENV
 }));
 
-app.get("/api/nexus/health", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.get("/api/nexus/health", verifyOwner, asyncHandler(async (req, res) => {
   const { count, error } = await req.db!.from("nexus_tasks")
     .select("id", { count: "exact", head: true })
     .eq("owner_user_id", req.ownerId)
-    .eq("shop_domain", SHOP_DOMAIN);
-  if (error) return res.status(503).json({ ok: false, database: "unavailable", error: error.message });
-  return res.json({ ok: true, database: "connected", taskCount: count ?? 0, shopDomain: SHOP_DOMAIN });
-});
+    .eq("shop_domain", config.SHOPIFY_STORE_DOMAIN);
+  if (error) {
+    console.error("Nexus database health check failed", error);
+    return res.status(503).json({ ok: false, database: "unavailable" });
+  }
+  return res.json({ ok: true, database: "connected", taskCount: count ?? 0, shopDomain: config.SHOPIFY_STORE_DOMAIN });
+}));
 
-app.get("/api/nexus/state", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.get("/api/nexus/state", verifyOwner, asyncHandler(async (req, res) => {
   const db = req.db!;
   const [tasks, approvals, agents, missions, performance, ledger, audit] = await Promise.all([
-    db.from("nexus_tasks").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(100),
-    db.from("nexus_approvals").select("*, nexus_tasks!inner(title,department,action_type,owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(100),
+    db.from("nexus_tasks").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("created_at", { ascending: false }).limit(100),
+    db.from("nexus_approvals").select("*, nexus_tasks!inner(title,department,action_type,owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("created_at", { ascending: false }).limit(100),
     db.from("nexus_division_agents").select("*").eq("is_active", true).order("sort_order"),
-    db.from("nexus_missions").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }),
-    db.from("nexus_agent_performance").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("period_start", { ascending: false }).limit(100),
-    db.from("nexus_execution_ledger").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", SHOP_DOMAIN).order("executed_at", { ascending: false }).limit(100),
-    db.from("nexus_audit_logs").select("*").eq("shop_domain", SHOP_DOMAIN).order("created_at", { ascending: false }).limit(50)
+    db.from("nexus_missions").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("created_at", { ascending: false }),
+    db.from("nexus_agent_performance").select("*").eq("owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("period_start", { ascending: false }).limit(100),
+    db.from("nexus_execution_ledger").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("executed_at", { ascending: false }).limit(100),
+    db.from("nexus_audit_logs").select("*, nexus_tasks!inner(owner_user_id)").eq("nexus_tasks.owner_user_id", req.ownerId).eq("shop_domain", config.SHOPIFY_STORE_DOMAIN).order("created_at", { ascending: false }).limit(50)
   ]);
   const errors = [tasks.error, approvals.error, agents.error, missions.error, performance.error, ledger.error, audit.error].filter(Boolean);
-  if (errors.length) return res.status(503).json({ error: "Could not load command center state.", details: errors.map(e => e!.message) });
+  if (errors.length) {
+    console.error("Could not load Nexus command center state", errors);
+    return res.status(503).json({ error: "Could not load command center state." });
+  }
 
   return res.json({
     tasks: tasks.data ?? [],
@@ -117,7 +148,7 @@ app.get("/api/nexus/state", verifyOwner, async (req: OwnerRequest, res: Response
     environment: "simulation",
     liveExecutionEnabled: false
   });
-});
+}));
 
 const CreateTaskSchema = z.object({
   idempotency_key: z.string().min(8).max(200),
@@ -134,7 +165,7 @@ const CreateTaskSchema = z.object({
   payload: z.record(z.string(), z.unknown()).default({})
 });
 
-app.post("/api/tasks", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.post("/api/tasks", verifyOwner, asyncHandler(async (req, res) => {
   const parsed = CreateTaskSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid task payload.", details: parsed.error.flatten() });
   const task = parsed.data;
@@ -152,25 +183,33 @@ app.post("/api/tasks", verifyOwner, async (req: OwnerRequest, res: Response) => 
     p_payload: task.payload,
     p_idempotency_key: task.idempotency_key
   });
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    console.error("Nexus task creation failed", error);
+    return res.status(503).json({ error: "Could not create the task." });
+  }
   return res.status(201).json({ task_id: data, mode: "SIMULATED", environment: "simulation", note: "Task recorded in safe mode. No external action was executed." });
-});
+}));
 
 const ApprovalDecisionSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
   reviewer_note: z.string().max(2000).optional()
 });
 
-app.post("/api/nexus/approvals/:id/decide", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.post("/api/nexus/approvals/:id/decide", verifyOwner, asyncHandler(async (req, res) => {
   const parsed = ApprovalDecisionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Decision must be approved or rejected." });
+  const approvalId = z.string().uuid().safeParse(req.params.id);
+  if (!approvalId.success) return res.status(400).json({ error: "Approval ID must be a valid UUID." });
 
   const { data: updated, error: updateError } = await req.db!.rpc("nexus_decide_approval", {
-    p_approval_id: req.params.id,
+    p_approval_id: approvalId.data,
     p_decision: parsed.data.decision.toUpperCase(),
     p_reviewer_note: parsed.data.reviewer_note ?? null
   });
-  if (updateError) return res.status(409).json({ error: updateError.message });
+  if (updateError) {
+    console.error("Nexus approval decision failed", updateError);
+    return res.status(409).json({ error: "Approval could not be decided." });
+  }
 
   return res.json({
     approval: updated,
@@ -178,9 +217,9 @@ app.post("/api/nexus/approvals/:id/decide", verifyOwner, async (req: OwnerReques
       ? "Approval recorded. Execution remains separately gated; this endpoint does not perform Shopify mutations."
       : "Approval rejected. No external action was executed."
   });
-});
+}));
 
-app.post("/api/nexus/command", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.post("/api/nexus/command", verifyOwner, asyncHandler(async (req, res) => {
   const message = req.body?.message;
   if (typeof message !== "string" || !message.trim() || message.length > 8000) {
     return res.status(400).json({ error: "Command message must be 1 to 8,000 characters." });
@@ -189,11 +228,12 @@ app.post("/api/nexus/command", verifyOwner, async (req: OwnerRequest, res: Respo
     const reply = await handleNexusCommand(req.ownerId!, message);
     return res.json({ reply, provider: "google-gemini", execution: "proposal_only" });
   } catch (error) {
-    return res.status(502).json({ error: error instanceof Error ? error.message : "Gemini request failed." });
+    console.error("Gemini Nexus command failed", error);
+    return res.status(502).json({ error: "Gemini request failed." });
   }
-});
+}));
 
-app.post("/api/nexus/orchestrate", verifyOwner, async (req: OwnerRequest, res: Response) => {
+app.post("/api/nexus/orchestrate", verifyOwner, asyncHandler(async (req, res) => {
   const directive = req.body?.directive;
   if (typeof directive !== "string" || !directive.trim() || directive.length > 8000) {
     return res.status(400).json({ error: "Directive must be 1 to 8,000 characters." });
@@ -202,8 +242,56 @@ app.post("/api/nexus/orchestrate", verifyOwner, async (req: OwnerRequest, res: R
     const report = await runFleetCommander(req.ownerId!, directive);
     return res.json({ report, provider: "google-gemini", execution: "proposal_only" });
   } catch (error) {
-    return res.status(502).json({ error: error instanceof Error ? error.message : "Gemini orchestration failed." });
+    console.error("Gemini Nexus orchestration failed", error);
+    return res.status(502).json({ error: "Gemini orchestration failed." });
   }
+}));
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Not found." });
 });
 
-app.listen(PORT, () => console.log(`ColorPopMart NEXUS API listening on port ${PORT}`));
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("Unhandled request error", error);
+  if (res.headersSent) return;
+  res.status(500).json({ error: "Internal server error." });
+});
+
+export { app };
+
+const isMainModule = process.argv[1]
+  ? import.meta.url === pathToFileURL(process.argv[1]).href
+  : false;
+
+if (isMainModule) {
+  const server = app.listen(config.PORT, () => {
+    console.log(`ColorPopMart NEXUS API listening on port ${config.PORT}`);
+  });
+
+  server.on("error", (error) => {
+    console.error("Server failed to start", error);
+    process.exit(1);
+  });
+
+  let shuttingDown = false;
+  const shutdown = (signal: NodeJS.Signals) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}; shutting down`);
+    server.close((error) => {
+      if (error) {
+        console.error("Error while closing server", error);
+        process.exit(1);
+      }
+      process.exit(0);
+    });
+
+    setTimeout(() => {
+      console.error("Graceful shutdown timed out");
+      process.exit(1);
+    }, 10_000).unref();
+  };
+
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+}
