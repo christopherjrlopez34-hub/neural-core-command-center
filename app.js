@@ -303,8 +303,32 @@ document.addEventListener("click",e=>{
     document.getElementById("menu-toggle").setAttribute("aria-expanded","false");
   }
 });
+async function refreshSlackConnectionStatus(){
+  const status = document.getElementById("slack-setting-status");
+  const detail = document.getElementById("slack-setting-detail");
+  if(!status || !detail) return;
+  try {
+    const response = await fetch("/api/slack/status", {headers:{"Accept":"application/json"}});
+    if(!response.ok) throw new Error("status_unavailable");
+    const result = await response.json();
+    if(result.configured){
+      status.textContent = "CONFIG PRESENT";
+      status.className = "tag green";
+      detail.textContent = "Server-side Vercel Connect settings are present. Owner sign-in and a live test are still required before alerts are considered verified.";
+    } else {
+      status.textContent = "SETUP REQUIRED";
+      status.className = "tag amber";
+      detail.textContent = "Create and authorize the Slack connector in Vercel Connect, attach it to this project, and configure the destination channel and owner authentication.";
+    }
+  } catch {
+    status.textContent = "NOT VERIFIED";
+    status.className = "tag amber";
+    detail.textContent = "The Slack status endpoint is not reachable on this deployment yet. No Slack notifications are being sent.";
+  }
+}
 renderDepartments();
 render();
+refreshSlackConnectionStatus();
 if(!storageAvailable){
   const notice=document.getElementById("storage-warning");
   if(notice) notice.hidden=false;
