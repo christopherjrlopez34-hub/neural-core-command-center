@@ -1,0 +1,23 @@
+name: Validate command center
+
+on:
+  push:
+    branches:
+      - upgrade/command-center-execution-loop
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: node --check app.js
+      - run: node --check worker.js
+      - run: npm run build

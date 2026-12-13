@@ -74,3 +74,42 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .sidebar { padding-bottom: max(25px, env(safe-area-inset-bottom)); }
   .topbar { padding-top: env(safe-area-inset-top); }
 }
+.auth-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 10%,rgba(0,240,255,.09),transparent 42%),#080b10}
+.auth-card{width:min(460px,100%);display:grid;gap:12px;padding:28px;border:1px solid #243342;border-radius:18px;background:rgba(14,18,27,.96);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.auth-card .brand-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#0c2730;color:#00f0ff;font-weight:900;font-size:24px}
+.auth-card h1{font-size:24px;margin:0;color:#f1f5f9}
+.auth-card p{font-size:13px;line-height:1.55;margin:0 0 4px;color:#9fb0bc}
+.auth-card label{font-size:12px;color:#b9c7d2}
+.auth-card input{width:100%;min-height:44px;margin-top:6px;padding:10px 12px;border:1px solid #334655;border-radius:9px;background:#080f17;color:#f8fafc}
+.auth-card .primary-btn{width:100%;margin-top:8px}
+.auth-status{min-height:20px}
+.cloud-message{min-height:20px;margin:8px 0 14px;color:#8bd9d0;font-size:12px}
+.task-result{margin-top:10px;padding:8px 10px;border:1px solid #273845;border-radius:8px;background:#0b1219}
+.task-result summary{cursor:pointer;color:#7dd3fc;font-size:12px}
+.task-result pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;color:#cbd5e1;font-size:11px;margin-top:8px}
+#sign-out{white-space:nowrap}
+#app-shell[hidden],#auth-gate[hidden]{display:none!important}
+/* Boss AI operating strategy */
+.strategy-panel { margin: 18px 0; }
+.strategy-panel h3 { margin: 8px 0; }
+.strategy-panel > p { color: var(--muted, #9aa8b8); line-height: 1.6; }
+.strategy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.strategy-grid article { display: grid; gap: 7px; padding: 14px; border: 1px solid var(--line, #263747); border-radius: 12px; background: rgba(12, 25, 37, .55); }
+.strategy-grid article strong { color: var(--text, #e8f3f8); }
+.strategy-grid article span { color: var(--muted, #9aa8b8); font-size: .92rem; line-height: 1.5; }
+@media (max-width: 620px) { .strategy-grid { grid-template-columns: 1fr; } }
+
+/* ColorPopMart business factory machine cards and product-to-profit pipeline */
+.machine-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 30px}
+.machine-card{min-width:0;padding:18px;border:1px solid var(--line,#263747);border-radius:14px;background:linear-gradient(145deg,rgba(14,35,48,.94),rgba(7,17,28,.96));display:flex;flex-direction:column;gap:10px}
+.machine-card>span{font-size:.68rem;letter-spacing:.12em;color:var(--accent,#36dcc5);font-weight:800}
+.machine-card h3{margin:0;font-size:1rem}.machine-card p{color:var(--muted,#9aa8b8);font-size:.88rem;line-height:1.55;flex:1;margin:0}
+.profit-pipeline{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:8px 0 22px}
+.profit-pipeline>div{flex:1 0 118px;min-height:105px;padding:13px;border:1px solid var(--line,#263747);border-radius:12px;background:rgba(10,26,39,.8);display:flex;flex-direction:column;gap:7px}
+.profit-pipeline>div b{font-size:.7rem;color:var(--accent,#36dcc5)}
+.profit-pipeline>div strong{font-size:.82rem}.profit-pipeline>div small{font-size:.72rem;color:var(--muted,#9aa8b8)}
+.profit-pipeline>i{align-self:center;color:var(--accent,#36dcc5);font-style:normal}
+.profit-pipeline .pipeline-gate{border-color:#d8a64d;background:rgba(87,59,17,.22)}
+.profit-pipeline .pipeline-gate b{color:#e9b85d}
+@media(max-width:1050px){.machine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.machine-grid{grid-template-columns:1fr}.profit-pipeline>div{flex-basis:132px}}
