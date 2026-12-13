@@ -72,17 +72,41 @@ const FACTORY_PRODUCTS = [
 const ASSEMBLY_STAGES = ["Opportunity research","Product brief","Digital / physical production","Quality & rights inspection","Cost and margin review","Shopify listing preparation","Owner approval","Approved launch handoff","Marketing preparation","Sales & customer monitoring","Continuous improvement"];
 let storageAvailable = true;
 let state = loadState();
+function createInitialState(){
+  return {
+    tasks: [],
+    approvals: [],
+    manufacturing: {
+      running: false,
+      agents: {},
+      products: FACTORY_PRODUCTS.map(p => ({...p})),
+      stage: "Research"
+    }
+  };
+}
 function loadState(){
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if(saved && Array.isArray(saved.tasks) && Array.isArray(saved.approvals)) {
-      const previous=saved.manufacturing||{};
-      const previousProducts=Array.isArray(previous.products)?previous.products:[];
-      const products=FACTORY_PRODUCTS.map(p=>({...p,...(previousProducts.find(x=>x.id===p.id)||{})}));
-      return {...saved,manufacturing:{running:false,agents:{},stage:"Research",...previous,products}};
+      const previous = saved.manufacturing && typeof saved.manufacturing === "object" ? saved.manufacturing : {};
+      const previousProducts = Array.isArray(previous.products) ? previous.products : [];
+      const products = FACTORY_PRODUCTS.map(p => ({...p, ...(previousProducts.find(x => x && x.id === p.id) || {})}));
+      return {
+        ...createInitialState(),
+        ...saved,
+        manufacturing: {
+          ...createInitialState().manufacturing,
+          ...previous,
+          agents: previous.agents && typeof previous.agents === "object" ? previous.agents : {},
+          products,
+          stage: typeof previous.stage === "string" ? previous.stage : "Research"
+        }
+      };
     }
-  } catch(e) {}
-  return {tasks:[], approvals:[], manufacturing:{running:false,agents:{},products:FACTORY_PRODUCTS.map(p=>({...p})),stage:"Research"}};
+  } catch(e) {
+    console.warn("Saved workspace data could not be read; starting with a clean workspace.", e);
+  }
+  return createInitialState();
 }
 function saveState(){
   try {
@@ -105,10 +129,18 @@ const pageNames = {
 function navigate(page){
   if(!pageNames[page] || !document.getElementById("page-"+page)) return;
   document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.page===page));
+  document.querySelectorAll(".nav-item").forEach(el=>{
+    const active = el.dataset.page === page;
+    el.classList.toggle("active", active);
+    if(active) el.setAttribute("aria-current","page");
+    else el.removeAttribute("aria-current");
+  });
   document.getElementById("page-"+page).classList.add("active");
   document.getElementById("page-title").textContent=pageNames[page];
-  document.querySelector(".sidebar").classList.remove("open");
+  const sidebar = document.querySelector(".sidebar");
+  if(sidebar) sidebar.classList.remove("open");
+  const menuToggle = document.getElementById("menu-toggle");
+  if(menuToggle) menuToggle.setAttribute("aria-expanded","false");
   render();
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -189,7 +221,12 @@ function renderApprovals(){
   }).join(""):'<div class="empty-state">No approval requests. Gated AI drafts will appear here for owner review.</div>';
 }
 function renderManufacturing(){
-  const m=state.manufacturing;
+  if(!state.manufacturing || typeof state.manufacturing !== "object") {
+    state.manufacturing = createInitialState().manufacturing;
+  }
+  const m = state.manufacturing;
+  if(!Array.isArray(m.products)) m.products = FACTORY_PRODUCTS.map(p => ({...p}));
+  if(!m.agents || typeof m.agents !== "object") m.agents = {};
   const running=!!m.running;
   document.getElementById("production-state").textContent=running?"Production queue active":"Production paused";
   document.getElementById("production-note").textContent=running?"Production tasks are being queued. Assign minions in Task Queue and run their server-side AI drafts there.":"The factory can create production plans. Minion runs are launched from cloud tasks; gated work waits for owner review.";
@@ -287,7 +324,10 @@ document.getElementById("export-data").addEventListener("click",()=>{
 });
 document.getElementById("clear-data").addEventListener("click",()=>{
   if(!confirm("This permanently clears locally saved tasks and approval records from this browser. Continue?")) return;
-  state={tasks:[],approvals:[]};saveState();render();
+  state = createInitialState();
+  saveState();
+  render();
+  navigate("overview");
 });
 document.getElementById("page-manufacturing").addEventListener("click",e=>{
   const btn=e.target.closest("[data-workcell]");if(!btn)return;
@@ -333,6 +373,17 @@ document.getElementById("factory-products").addEventListener("click",e=>{
   if(state.approvals.some(a=>a.productId===p.id&&a.status==="Pending")){alert("This product already has a pending owner review.");return;}
   state.approvals.push({id:makeId(),productId:p.id,title:"Product review: "+p.name,department:"Minion Manufacturing",status:"Pending",createdAt:new Date().toISOString()});
   p.status="Awaiting owner review";saveState();render();alert("Review request added. No listing was published.");
+});
+document.getElementById("menu-toggle").addEventListener("click",()=>{
+  const sidebar = document.querySelector(".sidebar");
+  const isOpen = sidebar.classList.toggle("open");
+  document.getElementById("menu-toggle").setAttribute("aria-expanded",String(isOpen));
+});
+document.addEventListener("click",e=>{
+  if(window.matchMedia("(max-width: 720px)").matches && !e.target.closest(".sidebar") && !e.target.closest("#menu-toggle")){
+    document.querySelector(".sidebar").classList.remove("open");
+    document.getElementById("menu-toggle").setAttribute("aria-expanded","false");
+  }
 });
 function showCloudMessage(message){
   const node=document.getElementById("cloud-message");
