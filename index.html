@@ -3,6 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101e">
+  <title>ColorPopMart · AI Command Center</title>
+  <style>
+    :root{color-scheme:dark;--bg:#070b14;--panel:#0c1424;--panel2:#101b30;--line:#1d3152;--text:#eef5ff;--muted:#91a2bd;--blue:#278dff;--cyan:#39d9ff;--purple:#b454ff;--green:#47efad;--yellow:#ffe45c;--orange:#ffa54b;--red:#ff7587;font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 60% -15%,#123c71 0,transparent 42%),linear-gradient(135deg,#070b14,#080d19 50%,#090b17)}button,input{font:inherit}button{color:inherit;cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;padding:22px 15px;border-right:1px solid #1c2a42;background:#080e1bee;backdrop-filter:blur(16px);display:flex;flex-direction:column;z-index:5}.brand{display:flex;align-items:center;gap:11px;padding:2px 7px 25px}.brandmark{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#1d8cff,#b14cff);box-shadow:0 0 22px #167aff66;font-size:21px}.brand strong{display:block;font-size:12px;letter-spacing:1.5px}.brand small{display:block;margin-top:4px;color:#90a0b8;font-size:9px;letter-spacing:1px}.nav-label{padding:10px 10px 8px;color:#647894;font-size:9px;font-weight:800;letter-spacing:1.4px}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;color:#9cacc4;font-size:12px}.nav button:hover,.nav button.active{background:#102344;border-color:#1d65a3;color:#fff}.nav .ico{width:19px;color:#62cfff;font-size:16px;text-align:center}.side-bottom{margin-top:auto;border-top:1px solid #1a2a42;padding:15px 8px 0;color:#8495ae;font:10px/1.7 ui-monospace,monospace}.stream-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#ffbf4d}.main{min-width:0;padding:0 26px 34px}.topbar{height:66px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #192943;margin-bottom:23px}.crumb{font:10px ui-monospace,monospace;color:#91a3bd;letter-spacing:1px}.top-right{display:flex;align-items:center;gap:10px}.connection{border:1px solid #34435b;border-radius:99px;background:#0c1422;padding:8px 11px;color:#b5c3d6;font:10px ui-monospace,monospace}.connection span{color:var(--yellow)}.owner{border:1px solid #30415d;border-radius:10px;padding:8px 11px;background:#101a2b;color:#c5d3e7;font-size:10px}.content{max-width:1450px;margin:auto}.hero-panel{min-height:310px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 34px;border-radius:18px;background:radial-gradient(ellipse at 64% 52%,#123d72 0%,#101b38 36%,#080e1d 78%);border:1px solid #1679ff;box-shadow:0 0 25px #087bff33,inset 0 0 35px #123c7433;overflow:hidden}.hero-copy{max-width:340px;z-index:1}.eyebrow{font:10px ui-monospace,monospace;letter-spacing:1.7px;color:var(--green)}.hero-copy h1{font-size:clamp(29px,3.8vw,48px);line-height:1.03;letter-spacing:-1.6px;margin:12px 0}.hero-copy h1 span{color:var(--cyan);text-shadow:0 0 20px #168cff}.hero-copy p{color:#a7bad6;line-height:1.65;font-size:12px;max-width:310px}.primary{border:1px solid #45cfff;border-radius:9px;background:linear-gradient(100deg,#145dbe,#6e3eda);padding:10px 14px;font-weight:750;font-size:11px;box-shadow:0 0 18px #087bff44}.boss-hub{position:relative;width:min(430px,55%);height:290px;flex-shrink:0;display:grid;place-items:center}.boss-ring{position:absolute;border-radius:50%;border:2px solid #248cff;box-shadow:0 0 20px #087bff88,inset 0 0 20px #087bff44}.ring-outer{width:232px;height:232px;border-color:#a14fff;animation:spin 24s linear infinite}.ring-inner{width:178px;height:178px;border-color:#25dfff}.boss-core{width:137px;height:137px;border-radius:50%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#173d83,#071329);border:2px solid #48cfff;box-shadow:0 0 35px #087bff;text-align:center}.boss-core small{font-size:8px;color:#8deaff}.boss-core strong{font-size:22px}.boss-core b{font-size:16px;color:#b38aff}.boss-core span{font-size:8px;color:#b5c9e8;margin-top:5px}.boss-crown{position:absolute;top:8px;z-index:3;color:#ffd84c;font-size:32px}.hub-label{position:absolute;font-size:8px;font-weight:800;padding:7px 9px;background:#09182d;border:1px solid #268cff;border-radius:9px;color:#dff8ff;white-space:nowrap}.label-sales{left:2px;top:36px}.label-marketing{left:0;top:119px;border-color:#ffe33e;color:#ffe66d}.label-ops{left:8px;bottom:32px;border-color:#ff9e38}.label-service{right:0;top:34px;border-color:#42f5a4}.label-deals{right:0;top:101px;border-color:#ec55ff}.label-intel{right:2px;bottom:30px;border-color:#26dfff}.label-office{right:0;bottom:98px;border-color:#a76aff}.workflow{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:14px 12px;margin:14px 0 22px;border:1px solid #2858a5;border-radius:13px;background:linear-gradient(90deg,#101b3b,#10132a,#101b3b);overflow-x:auto}.workflow-step{min-width:73px;display:flex;flex-direction:column;align-items:center;gap:5px}.workflow-step i{font-style:normal;font-size:20px;color:#45dcff}.workflow-step strong{font-size:8px}.workflow-arrow{color:#b34eff;font-size:20px}.section-title{display:flex;justify-content:space-between;margin:24px 1px 11px}.section-title h2{margin:0;font-size:14px}.section-title p{margin:4px 0 0;color:var(--muted);font-size:10px}.status-note{font:9px ui-monospace,monospace;color:#9db0ca}.dashboard-grid{display:grid;grid-template-columns:1.08fr 1fr 1fr;gap:13px}.card{border:1px solid #1c3151;border-radius:14px;background:linear-gradient(145deg,#0e1829ee,#0b1220ee)}.card-head{display:flex;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #1b2b45}.card-head h3{margin:0;font-size:10px}.pill{border:1px solid #35445c;border-radius:99px;padding:4px 7px;color:#aab8cd;font:8px ui-monospace,monospace}.card-body{padding:13px 14px}.store-empty,.empty-state{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8d9db4}.store-icon{font-size:26px;color:#78cfff}.store-empty strong,.empty-state strong{font-size:11px}.store-empty p,.empty-state p{font-size:9px;max-width:225px}.outline-btn{border:1px solid #286bb0;border-radius:8px;background:#0c1c33;padding:8px 10px;color:#9edbff;font-size:9px}.metric-row{display:flex;justify-content:space-between;border-bottom:1px solid #19273e;padding:8px 0}.metric-row span{color:#90a1b9;font-size:9px}.metric-row b{font:12px ui-monospace,monospace}.metric-foot{color:#8092ac;font-size:9px}.task-form,.mission-form{display:flex;gap:7px}.task-form input,.mission-form input{min-width:0;flex:1;background:#080e19;border:1px solid #293a55;border-radius:8px;padding:9px;color:white;font-size:10px}.task-list,.mission-list{display:grid;gap:6px;max-height:160px;overflow:auto;margin-top:10px}.task-item{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #1d2c44;border-radius:8px;font-size:9px}.task-item.done span{text-decoration:line-through}.task-item button{margin-left:auto;border:0;background:none}.lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}.accent-yellow{border-color:#705a27}.accent-blue{border-color:#20538a}.queue-empty{color:#a7b5ca;font-size:10px}.queue-empty b{display:block;color:#ffdf72}.mission-item{font-size:9px;padding:7px 9px;border-left:2px solid #419cff;background:#0b1727}.footnote{margin:18px 2px;color:#71819a;font-size:9px}.toast{position:fixed;right:18px;bottom:18px;padding:10px 13px;border:1px solid #3d76b0;border-radius:9px;background:#0b182a;font-size:10px;display:none}.toast.show{display:block}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:760px){.shell{display:block;padding-bottom:58px}.sidebar{position:fixed;bottom:0;left:0;right:0;height:auto;padding:6px}.brand,.nav-label,.side-bottom{display:none}.nav{display:flex}.nav button{width:auto;flex-direction:column;font-size:8px}.main{padding:0 14px 22px}.hero-panel{flex-direction:column;align-items:flex-start}.boss-hub{width:100%;align-self:center}.dashboard-grid,.lower-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar"><div class="brand"><div class="brandmark">✦</div><div><strong>COLORPOPMART</strong><small>AI OPERATIONS · OWNER MODE</small></div></div><div class="nav-label">COMMAND CENTER</div><nav class="nav"><button class="active" data-section="dashboard"><span>◫</span>Dashboard</button><button data-section="shopify"><span>▣</span>Shopify</button><button data-section="tasks"><span>☷</span>Tasks</button><button data-section="analytics"><span>⌁</span>Analytics</button><button data-section="approvals"><span>◇</span>Approvals</button><button data-section="reports"><span>▤</span>Reports</button><button data-section="settings"><span>⚙</span>Settings</button></nav><div class="side-bottom"><span class="stream-dot"></span>SHOPIFY DATA CONNECTION<br>Not configured · no store data loaded</div></aside>
+    <main class="main"><header class="topbar"><div class="crumb">COLORPOPMART / <span id="breadcrumb">DASHBOARD</span></div><div class="top-right"><div class="connection"><span>●</span> STORE: NOT CONNECTED</div><button class="owner">OWNER CONTROL</button></div></header>
+      <div class="content"><section class="hero-panel"><div class="hero-copy"><div class="eyebrow">COLORPOPMART AUTOPILOT</div><h1>AI COMMAND<br><span>CENTER</span></h1><p>One command center. Seven departments. Owner-controlled operations with verified data only.</p><button class="primary" data-go="tasks">＋ Launch a mission</button></div><div class="boss-hub"><div class="boss-ring ring-outer"></div><div class="boss-ring ring-inner"></div><div class="boss-crown">♛</div><div class="boss-core"><small>EXECUTIVE CORE</small><strong>BOSS AI</strong><b>CEO</b><span>Plan · Coordinate · Grow</span></div><div class="hub-label label-sales">↗ SALES</div><div class="hub-label label-marketing">✳ MARKETING</div><div class="hub-label label-ops">⚙ OPERATIONS</div><div class="hub-label label-service">♡ CUSTOMER SERVICE</div><div class="hub-label label-deals">◇ DEALS</div><div class="hub-label label-intel">◎ INTELLIGENCE</div><div class="hub-label label-office">▤ BACK OFFICE</div></div></section>
+      <section class="workflow"><div class="workflow-step"><i>⌕</i><strong>DATA AUDIT</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>♧</i><strong>OPPORTUNITIES</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>▤</i><strong>TASKS</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>♙</i><strong>AGENTS</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>▣</i><strong>AI EXECUTION</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>✓</i><strong>QUALITY CHECK</strong></div><b class="workflow-arrow">›</b><div class="workflow-step"><i>◇</i><strong>APPROVALS</strong></div></section>
+      <div class="section-title"><div><h2>Operations overview</h2><p>Live figures remain blank until a verified Shopify connection is configured.</p></div><div class="status-note">DATA SOURCE: NOT CONNECTED</div></div>
+      <section class="dashboard-grid"><article class="card" id="shopify"><div class="card-head"><h3>▣ SHOPIFY STORE</h3><span class="pill">NOT CONNECTED</span></div><div class="card-body"><div class="store-empty"><div class="store-icon">▣</div><strong>Connect a Shopify store</strong><p>Products, orders, and inventory appear after OAuth authorization.</p><button class="outline-btn" data-message="Shopify connection requires app credentials and store installation.">Configure connection</button></div></div></article><article class="card" id="analytics"><div class="card-head"><h3>⌁ ANALYTICS</h3><span class="pill">AWAITING DATA</span></div><div class="card-body"><div class="metric-row"><span>Gross sales</span><b>—</b></div><div class="metric-row"><span>Orders</span><b>—</b></div><div class="metric-row"><span>Conversion rate</span><b>—</b></div><p class="metric-foot">No demo figures are included.</p></div></article><article class="card" id="tasks"><div class="card-head"><h3>☷ TASK QUEUE</h3><span class="pill" id="taskCount">0 OPEN</span></div><div class="card-body"><form class="task-form" id="taskForm"><input id="taskInput" placeholder="Add an owner task…"><button class="outline-btn">＋ Add</button></form><div class="task-list" id="taskList"></div></div></article></section>
+      <section class="lower-grid"><article class="card accent-yellow" id="approvals"><div class="card-head"><h3>◇ OWNER APPROVAL REQUIRED</h3><span class="pill">HUMAN GATE</span></div><div class="card-body"><div class="queue-empty"><b>No pending approvals</b>Store changes require owner approval before execution.</div></div></article><article class="card accent-blue" id="reports"><div class="card-head"><h3>✦ GROWTH MISSION</h3><span class="pill">OWNER-DIRECTED</span></div><div class="card-body"><div class="queue-empty">Save a mission; no campaign or store change will run automatically.</div><form class="mission-form" id="missionForm"><input id="missionInput" placeholder="Review product-page content"><button class="outline-btn">Save mission</button></form><div class="mission-list" id="missionList"></div></div></article></section><p class="footnote" id="settings">Standalone UI preview. Shopify is not connected and no live or simulated revenue is shown. Keep Admin API credentials server-side.</p>
+      </div>
+    </main>
+  </div><div class="toast" id="toast"></div>
+  <script>
+  (()=>{const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};let tasks=read('colorpopmart-owner-tasks-v1'),missions=read('colorpopmart-owner-missions-v1');const $=id=>document.getElementById(id);function save(k,v){localStorage.setItem(k,JSON.stringify(v)}function toast(m){$('toast').textContent=m;$('toast').className='toast show';setTimeout(()=>$('toast').className='toast',2400)}function renderTasks(){let open=tasks.filter(t=>!t.done).length;$('taskCount').textContent=open+' OPEN';if(!tasks.length){$('taskList').innerHTML='<div class="empty-state"><strong>No tasks yet</strong></div>';return}$('taskList').innerHTML=tasks.map((t,i)=>`<label class="task-item ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span>${t.text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span><button type="button" data-delete="${i}">×</button></label>`).join('');document.querySelectorAll('[data-task]').forEach(x=>x.onchange=()=>{tasks[+x.dataset.task].done=x.checked;save('colorpopmart-owner-tasks-v1',tasks);renderTasks()});document.querySelectorAll('[data-delete]').forEach(x=>x.onclick=()=>{tasks.splice(+x.dataset.delete,1);save('colorpopmart-owner-tasks-v1',tasks);renderTasks()})}function renderMissions(){ $('missionList').innerHTML=missions.map(m=>`<div class="mission-item"></div>`).join('');document.querySelectorAll('.mission-item').forEach((x,i)=>x.textContent=missions[i])}$('taskForm').onsubmit=e=>{e.preventDefault();let i=$('taskInput'),v=i.value.trim();if(!v)return;tasks.unshift({text:v,done:false});save('colorpopmart-owner-tasks-v1',tasks);i.value='';renderTasks();toast('Task saved locally')};$('missionForm').onsubmit=e=>{e.preventDefault();let i=$('missionInput'),v=i.value.trim();if(!v)return;missions.unshift(v);save('colorpopmart-owner-missions-v1',missions);i.value='';renderMissions();toast('Mission saved locally')};document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{let s=b.dataset.section;$('breadcrumb').textContent=s.toUpperCase();document.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('active',x===b));if(s==='dashboard')scrollTo({top:0,behavior:'smooth'});else if($(s))$(s).scrollIntoView({behavior:'smooth'})});document.querySelector('[data-go="tasks"]').onclick=()=>{$('tasks').scrollIntoView({behavior:'smooth'});$('taskInput').focus()};document.querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>toast(b.dataset.message));renderTasks();renderMissions()})();
+  </script>
   <meta name="theme-color" content="#080b10">
   <meta name="description" content="Neural Core — ColorPopMart business command center">
   <title>Neural Core | ColorPopMart</title>
@@ -10,13 +32,27 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section id="auth-gate" class="auth-gate">
+    <form id="auth-form" class="auth-card">
+      <div class="brand-mark">N</div>
+      <div class="eyebrow green">OWNER AUTHENTICATION</div>
+      <h1>ColorPopMart Command Center</h1>
+      <p class="muted">Sign in with the authorized Supabase owner account to load cloud tasks, run minions, and review approvals.</p>
+      <label for="auth-email">Owner email</label>
+      <input id="auth-email" type="email" required autocomplete="username" placeholder="you@example.com">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Supabase account password">
+      <button id="auth-submit" class="primary-btn" type="submit">Sign in securely</button>
+      <p id="auth-status" class="auth-status" role="status">External actions remain locked. AI drafts require owner review.</p>
+    </form>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark">N</div>
         <div><strong>NEURAL CORE</strong><small>COLORPOPMART</small></div>
       </div>
-      <div class="system-state"><span class="pulse"></span> LOCAL WORKSPACE</div>
+      <div class="system-state"><span class="pulse"></span> OWNER-AUTHENTICATED CLOUD WORKSPACE</div>
       <nav id="navigation">
         <button class="nav-item active" data-page="overview">◈ <span>Command Center</span></button>
         <button class="nav-item" data-page="departments">⌘ <span>Departments</span></button>
@@ -35,7 +71,7 @@
       <header class="topbar">
         <button id="menu-toggle" class="mobile-menu" aria-label="Open navigation">☰</button>
         <div><div class="eyebrow">COLORPOPMART / BUSINESS OPERATIONS</div><h1 id="page-title">Command Center</h1></div>
-        <div class="top-status"><span class="pulse"></span><span>SAFE MODE</span></div>
+        <div class="top-status"><span class="pulse"></span><span>SAFE MODE</span></div><button id="sign-out" class="small-btn" type="button">Sign out</button>
       </header>
       <div id="storage-warning" class="storage-warning" role="status" hidden>Browser storage is unavailable. Changes may not persist after you close this page.</div>
       <section class="page active" id="page-overview">
@@ -99,7 +135,7 @@
           <div class="button-row"><button id="production-start" class="primary-btn">▶ Start production</button><button id="production-pause" class="secondary-btn">Ⅱ Pause</button></div>
         </div>
         <div class="stats-grid manufacturing-stats">
-          <article class="stat-card"><span>Agents configured</span><strong>10</strong><small>Execution not connected</small></article>
+          <article class="stat-card"><span>Agent roles configured</span><strong>13</strong><small>Role definitions; live availability depends on cloud registry</small></article>
           <article class="stat-card"><span>Product drafts</span><strong id="factory-product-count">4</strong><small>Owner-editable catalog</small></article>
           <article class="stat-card"><span>Queued production tasks</span><strong id="factory-task-count">0</strong><small>Stored on this device</small></article>
           <article class="stat-card"><span>Verified sales</span><strong>—</strong><small>No payment source connected</small></article>
@@ -115,9 +151,32 @@
           <article class="workcell-card"><span>07</span><h3>Education & Training Studio</h3><p>Courses, lesson packs, tutorials, checklists, and training resources.</p><button class="small-btn" data-workcell="Education & Training Studio">Create work task →</button></article>
           <article class="workcell-card"><span>08</span><h3>Physical Product & POD Lab</h3><p>Print-ready designs, notebooks, merchandise concepts, and supplier quote research.</p><button class="small-btn" data-workcell="Physical Product & POD Lab">Create work task →</button></article>
         </div>
+        <div class="section-heading"><div><div class="eyebrow">AUTOMATED BUSINESS MACHINES</div><h2>Product-to-profit production floor</h2></div><span class="tag green">DIGITAL + PHYSICAL</span></div>
+        <p class="muted">Each machine is a coordinated workflow. Agents research, create and prepare work; owner approval is required for external actions.</p>
+        <div class="machine-grid">
+          <article class="machine-card"><span>01 · DISCOVERY</span><h3>Product Discovery Machine</h3><p>Trend signals, customer demand, competitor research, niche scoring and opportunity briefs.</p><button class="small-btn" data-workcell="Product Discovery Machine">Create research task →</button></article>
+          <article class="machine-card"><span>02 · MANUFACTURING</span><h3>Product Manufacturing Machine</h3><p>Digital planners, printable PDFs, templates, ebooks, artwork, bundles and physical/POD production briefs.</p><button class="small-btn" data-workcell="Product Manufacturing Machine">Create production task →</button></article>
+          <article class="machine-card"><span>03 · QUALITY</span><h3>Quality Control Machine</h3><p>Spelling, layout, file integrity, image dimensions, usability, product completeness and rights review.</p><button class="small-btn" data-workcell="Quality Control Machine">Create inspection task →</button></article>
+          <article class="machine-card"><span>04 · MERCHANDISING</span><h3>Product Listing Machine</h3><p>Shopify titles, descriptions, SEO, images, variants, pricing proposals and collections.</p><button class="small-btn" data-workcell="Product Listing Machine">Prepare listing task →</button></article>
+          <article class="machine-card"><span>05 · GROWTH</span><h3>Marketing Machine</h3><p>Campaign concepts, social content, promotional graphics, email drafts and launch calendars.</p><button class="small-btn" data-workcell="Marketing Machine">Create campaign task →</button></article>
+          <article class="machine-card"><span>06 · SALES</span><h3>Sales Growth Machine</h3><p>Conversion and product performance analysis, cart recovery ideas and improvement recommendations.</p><button class="small-btn" data-workcell="Sales Growth Machine">Create sales analysis task →</button></article>
+          <article class="machine-card"><span>07 · FINANCE</span><h3>Finance Machine</h3><p>Verified orders, fees, refunds, supplier costs, landed cost and contribution-margin scenarios.</p><button class="small-btn" data-workcell="Finance Machine">Create finance task →</button></article>
+          <article class="machine-card"><span>08 · CUSTOMER</span><h3>Customer Experience Machine</h3><p>Customer-question analysis, support reply drafts, complaint themes and product feedback.</p><button class="small-btn" data-workcell="Customer Experience Machine">Create customer task →</button></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">END-TO-END WORKFLOW</div><h2>Product-to-Profit pipeline</h2></div><span class="tag amber">OWNER GATE BEFORE LAUNCH</span></div>
+        <div class="profit-pipeline">
+          <div><b>01</b><strong>Research</strong><small>Demand & competition</small></div><i>→</i>
+          <div><b>02</b><strong>Plan</strong><small>Product brief</small></div><i>→</i>
+          <div><b>03</b><strong>Manufacture</strong><small>Digital / physical</small></div><i>→</i>
+          <div><b>04</b><strong>Inspect</strong><small>Quality & rights</small></div><i>→</i>
+          <div><b>05</b><strong>Merchandise</strong><small>Listing & pricing</small></div><i>→</i>
+          <div class="pipeline-gate"><b>06</b><strong>Approval Airlock</strong><small>Owner decision</small></div><i>→</i>
+          <div><b>07</b><strong>Launch</strong><small>Approved actions only</small></div><i>→</i>
+          <div><b>08</b><strong>Measure</strong><small>Verified outcomes</small></div>
+        </div>
         <div class="section-heading"><div><div class="eyebrow">ASSEMBLY LINE</div><h2>Production stages</h2></div><span class="tag amber">MANUAL QUEUE · SAFE MODE</span></div>
         <div class="assembly-line" id="assembly-line"></div>
-        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">10 AGENT ROLES</span></div>
+        <div class="section-heading"><div><div class="eyebrow">WORKFORCE</div><h2>Minion fleet</h2></div><span class="tag">13 AGENT ROLES</span></div>
         <div id="minion-fleet" class="agent-grid"></div>
         <div class="section-heading"><div><div class="eyebrow">PRODUCT FACTORY</div><h2>Product catalog</h2></div><span class="tag green">DRAFT CATALOG</span></div>
         <div id="factory-products" class="factory-products"></div>
@@ -143,24 +202,29 @@
         <div class="notice"><strong>Nothing publishes automatically.</strong> Product approval here records a local review request only. Payment capture, refunds, publishing, and purchases remain disabled until secure integrations are built and tested.</div>
       </section>
       <section class="page" id="page-tasks">
-        <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create and track work. Tasks are stored in this browser on this device.</p></div>
+        <div class="page-intro"><div class="eyebrow">WORK MANAGEMENT</div><h2>Task Queue</h2><p>Create cloud tasks in Supabase, assign a minion, and run structured Gemini drafts through the secure Edge Function.</p></div>
         <form id="task-form" class="panel task-form">
-          <div class="form-title"><h3>Create a task</h3><span class="tag green">LOCAL TASK</span></div>
+          <div class="form-title"><h3>Create a task</h3><span class="tag green">CLOUD TASK</span></div>
           <label for="task-title">Task title</label>
           <input id="task-title" maxlength="120" required placeholder="e.g. Review product descriptions">
           <div class="form-row">
+            <div><label for="task-agent">Assigned minion</label><select id="task-agent" required><option value="">Loading active minions…</option></select></div>
             <div><label for="task-department">Department</label><select id="task-department"></select></div>
+          </div>
+          <div class="form-row">
             <div><label for="task-priority">Priority</label><select id="task-priority"><option>Normal</option><option>High</option><option>Urgent</option><option>Low</option></select></div>
+            <div><label for="task-deadline">Deadline (optional)</label><input id="task-deadline" type="date"></div>
           </div>
           <label for="task-notes">Task notes (optional)</label>
           <textarea id="task-notes" rows="3" placeholder="What needs to be done?"></textarea>
-          <button class="primary-btn" type="submit">＋ Add to task queue</button>
+          <button class="primary-btn" type="submit">＋ Save cloud task</button>
         </form>
-        <div class="filter-row"><h3>All tasks</h3><select id="task-filter" aria-label="Filter tasks"><option value="All">All statuses</option><option>Open</option><option>In progress</option><option>Needs approval</option><option>Completed</option></select></div>
+        <p id="cloud-message" class="cloud-message" role="status" aria-live="polite"></p>
+        <div class="filter-row"><h3>All tasks</h3><select id="task-filter" aria-label="Filter tasks"><option value="All">All statuses</option><option>Open</option><option>In progress</option><option>Needs approval</option><option>Completed</option><option>Owner approved draft</option><option>Owner rejected draft</option><option>Failed</option></select></div>
         <div id="task-list" class="stack-list"></div>
       </section>
       <section class="page" id="page-approvals">
-        <div class="page-intro"><div class="eyebrow">OWNER CONTROL GATE</div><h2>Approval Queue</h2><p>Review requests before any external action. Approving here only records your local decision; it does not publish, send, spend, refund, or change Shopify.</p></div>
+        <div class="page-intro"><div class="eyebrow">OWNER CONTROL GATE</div><h2>Approval Queue</h2><p>Review requests before any external action. Approving an AI draft records your Supabase owner decision only; it does not publish, send, spend, refund, or change Shopify.</p></div>
         <div class="notice"><strong>Owner approval required.</strong> Live actions remain disabled in this version. An approval record is not an executed action.</div>
         <div id="approval-list" class="stack-list"></div>
       </section>
@@ -171,11 +235,25 @@
       </section>
       <section class="page" id="page-settings">
         <div class="page-intro"><div class="eyebrow">CONFIGURATION</div><h2>System Settings</h2><p>Connection status and workspace controls.</p></div>
+        <div class="panel strategy-panel">
+          <div class="eyebrow green">BOSS AI OPERATING STRATEGY</div>
+          <h3>Full AI-operated ecommerce business</h3>
+          <p>Product focus: <strong>Digital + physical products</strong> · Authority: <strong>Limited autonomy</strong></p>
+          <div class="strategy-grid">
+            <article><strong>Digital product factory</strong><span>Planners, printables, templates, ebooks, downloadable kits and software products.</span></article>
+            <article><strong>Physical product factory</strong><span>Print-on-demand, merchandise, supplier research, product variants and fulfillment planning.</span></article>
+            <article><strong>Autonomous preparation</strong><span>Agents can research, create, inspect, analyze and prepare drafts without waiting for approval.</span></article>
+            <article><strong>Owner-controlled execution</strong><span>Publishing, customer messages, purchases, advertising spend, refunds, price and inventory changes remain behind the Approval Airlock.</span></article>
+          </div>
+          <p class="footnote">Boss AI coordinates the full product-to-profit lifecycle. Live Shopify actions remain disabled until a verified Shopify integration and explicit action permissions are configured.</p>
+        </div>
         <div class="settings-list">
           <article class="setting-row"><div><strong>Shopify</strong><p>Not connected to this app. No store data is being read.</p></div><span class="tag amber">DISCONNECTED</span></article>
           <article class="setting-row"><div><strong>AI provider</strong><p>No AI provider configured. No AI requests are being sent.</p></div><span class="tag amber">DISCONNECTED</span></article>
           <article class="setting-row" id="slack-setting"><div><strong>Slack notifications</strong><p id="slack-setting-detail">Vercel Connect setup is required. Alerts will be sent only from authenticated server-side workflows.</p></div><span class="tag amber" id="slack-setting-status">CHECKING</span></article>
           <article class="setting-row"><div><strong>Cloud database</strong><p>Tasks are saved only in this browser's local storage.</p></div><span class="tag amber">LOCAL ONLY</span></article>
+          <article class="setting-row"><div><strong>AI provider · Gemini</strong><p id="ai-provider-detail">Checking the authenticated minion endpoint…</p></div><span id="ai-provider-status" class="tag amber">CHECKING</span></article>
+          <article class="setting-row"><div><strong>Cloud database · Supabase</strong><p id="cloud-db-detail">Waiting for owner sign-in.</p></div><span id="cloud-db-status" class="tag amber">NOT CONNECTED</span></article>
           <article class="setting-row"><div><strong>External actions</strong><p>Publishing, customer messages, purchases, refunds, and spending are not enabled.</p></div><span class="tag green">LOCKED</span></article>
         </div>
         <div class="panel danger-zone"><h3>Workspace data</h3><p class="muted">Export a backup or clear locally saved tasks and approval records from this device.</p><div class="button-row"><button id="export-data" class="secondary-btn">Export backup</button><button id="clear-data" class="danger-btn">Clear local data</button></div></div>
@@ -184,6 +262,7 @@
       <footer>NEURAL CORE · COLORPOPMART <span>Independent workspace · Owner-controlled safe mode</span></footer>
     </main>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
