@@ -120,6 +120,83 @@ app.get("/api/nexus/health", verifyOwner, asyncHandler(async (req, res) => {
   return res.json({ ok: true, database: "connected", taskCount: count ?? 0, shopDomain: config.SHOPIFY_STORE_DOMAIN });
 }));
 
+/**
+ * Read-only compatibility endpoints for the Live Assembly Pipeline.
+ * Authentication uses the owner's Supabase access token (Bearer), never
+ * the Supabase service-role key or a hard-coded shared owner secret.
+ */
+app.get("/api/assembly/health", verifyOwner, asyncHandler(async (req, res) => {
+  const { count, error } = await req.db!.from("nexus_tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_user_id", req.ownerId)
+    .eq("shop_domain", config.SHOPIFY_STORE_DOMAIN);
+  if (error) {
+    console.error("Assembly pipeline health check failed", error);
+    return res.status(503).json({ ok: false, database: "unavailable" });
+  }
+  return res.json({
+    ok: true,
+    database: "connected",
+    shopDomain: config.SHOPIFY_STORE_DOMAIN,
+    taskCount: count ?? 0,
+    executionMode: "SIMULATED",
+    liveExecutionEnabled: false
+  });
+}));
+
+app.get("/api/assembly/tasks", verifyOwner, asyncHandler(async (req, res) => {
+  const requestedLimit = Number(req.query.limit);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(100, Math.max(1, Math.floor(requestedLimit)))
+    : 50;
+
+  const [taskResult, agentResult] = await Promise.all([
+    req.db!.from("nexus_tasks")
+      .select("id,title,notes,department,agent_key,action_type,priority,due_at,mode,status,requires_approval,quality_report,last_error,retry_count,created_at,updated_at,completed_at,execution_proof", { count: "exact" })
+      .eq("owner_user_id", req.ownerId)
+      .eq("shop_domain", config.SHOPIFY_STORE_DOMAIN)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    req.db!.from("nexus_division_agents")
+      .select("agent_key,agent_name,department,is_active")
+      .eq("is_active", true)
+      .order("sort_order")
+  ]);
+
+  if (taskResult.error) {
+    console.error("Assembly tasks query failed", taskResult.error);
+    return res.status(503).json({ error: "Could not load assembly tasks." });
+  }
+  if (agentResult.error) {
+    console.error("Assembly agent roster query failed", agentResult.error);
+    return res.status(503).json({ error: "Could not load the assembly agent roster." });
+  }
+
+  const agentNames = new Map((agentResult.data ?? []).map((agent) => [agent.agent_key, agent.agent_name]));
+  const tasks = (taskResult.data ?? []).map((task) => ({
+    ...task,
+    agent_name: task.agent_key ? agentNames.get(task.agent_key) ?? task.agent_key : null
+  }));
+  const byStatus = tasks.reduce<Record<string, number>>((totals, task) => {
+    const status = String(task.status || "UNKNOWN").toUpperCase();
+    totals[status] = (totals[status] || 0) + 1;
+    return totals;
+  }, {});
+
+  return res.json({
+    ok: true,
+    source: "supabase",
+    shopDomain: config.SHOPIFY_STORE_DOMAIN,
+    total: taskResult.count ?? tasks.length,
+    returned: tasks.length,
+    limit,
+    tasks,
+    summary: { byStatus },
+    executionMode: "SIMULATED",
+    liveExecutionEnabled: false
+  });
+}));
+
 app.get("/api/nexus/state", verifyOwner, asyncHandler(async (req, res) => {
   const db = req.db!;
   const [tasks, approvals, agents, missions, performance, ledger, audit] = await Promise.all([
