@@ -40,6 +40,7 @@ Required API variables:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `OWNER_USER_ID`
 - `GEMINI_API_KEY`
+- `ALLOWED_ORIGINS` — comma-separated exact HTTPS origins for the external dashboard; keep Shopify admin and Shopify store origins enabled by the server.
 
 Required worker variables:
 - `SUPABASE_URL`
