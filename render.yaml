@@ -22,14 +22,10 @@ services:
         sync: false
       - key: SUPABASE_ANON_KEY
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
       - key: OWNER_USER_ID
         sync: false
       - key: SHOPIFY_STORE_DOMAIN
-        sync: false
-      - key: SHOPIFY_ADMIN_TOKEN
-        sync: false
+        value: colorpopmart2.myshopify.com
       - key: EXECUTION_ENVIRONMENT
         value: simulation
 
@@ -54,11 +50,11 @@ services:
       - key: OWNER_USER_ID
         sync: false
       - key: SHOPIFY_STORE_DOMAIN
-        sync: false
+        value: colorpopmart2.myshopify.com
       - key: SHOPIFY_ADMIN_TOKEN
         sync: false
       - key: SHOPIFY_STORE_TIMEZONE
-        value: America/New_York
+        value: America/Los_Angeles
       - key: DAILY_BRIEFING_HOUR
         value: "8"
       - key: EXECUTION_ENVIRONMENT
