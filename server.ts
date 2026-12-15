@@ -14,6 +14,7 @@ const ConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SHOPIFY_STORE_DOMAIN: z.string().trim().min(1).default("colorpopmart2.myshopify.com"),
+  ALLOWED_ORIGINS: z.string().default(""),
   SUPABASE_URL: z.string().url(),
   SUPABASE_ANON_KEY: z.string().trim().min(1),
   OWNER_USER_ID: z.string().uuid()
@@ -46,8 +47,12 @@ function isAllowedOrigin(origin: string | undefined) {
 
   try {
     const parsed = new URL(origin);
+    const configuredOrigins = new Set(
+      config.ALLOWED_ORIGINS.split(",").map((value) => value.trim()).filter(Boolean)
+    );
     return parsed.protocol === "https:" &&
-      (parsed.hostname === "admin.shopify.com" ||
+      (configuredOrigins.has(parsed.origin) ||
+        parsed.hostname === "admin.shopify.com" ||
         parsed.hostname === "myshopify.com" ||
         parsed.hostname.endsWith(".myshopify.com"));
   } catch {
