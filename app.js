@@ -488,6 +488,23 @@ async function activateOwnerSession(session){
     showAuthGate("Could not load the owner workspace: "+(error.message||String(error)));
   }
 }
+async function triggerRedeploy(){
+  const button=document.getElementById("redeploy-site");
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session){showCloudMessage("Sign in with the owner account before redeploying.");return;}
+  if(!window.confirm("Trigger a new production deployment of the main branch on Vercel?"))return;
+  button.disabled=true;button.textContent="Redeploying…";
+  try{
+    const response=await fetch("/api/admin/redeploy",{method:"POST",headers:{Authorization:"Bearer "+session.access_token}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+    showCloudMessage("Redeploy queued on Vercel"+(data.jobId?" (job "+data.jobId+")":"")+". The new build will go live when it finishes.");
+  }catch(error){
+    showCloudMessage("Redeploy failed: "+(error.message||String(error)));
+  }finally{
+    button.disabled=false;button.textContent="Redeploy site";
+  }
+}
 async function initializeCloudBackend(){
   if(!window.supabase||!window.supabase.createClient){showAuthGate("Supabase client failed to load. Refresh the page and try again.");return;}
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
@@ -503,6 +520,7 @@ async function initializeCloudBackend(){
     await activateOwnerSession(data.session);
   });
   document.getElementById("sign-out").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentSession=null;cloudTasks=[];cloudApprovals=[];cloudAgents=[];showAuthGate("You have signed out of the owner workspace.");});
+  document.getElementById("redeploy-site").addEventListener("click",triggerRedeploy);
   document.getElementById("task-agent").addEventListener("change",event=>{
     const agent=cloudAgents.find(item=>item.agent_key===event.target.value);
     if(agent)document.getElementById("task-department").value=agent.department;
